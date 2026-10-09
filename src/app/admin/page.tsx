@@ -26,6 +26,7 @@ import {
   LogOut,
 } from "lucide-react";
 import { getPosts, deletePost } from "@/lib/posts";
+import { revalidatePost } from "@/app/actions";
 import { useEffect, useState } from "react";
 import { Post } from "@/types";
 
@@ -79,6 +80,7 @@ export default function AdminDashboardPage() {
     setDeletingId(id);
     try {
       await deletePost(id);
+      await revalidatePost(id);
       setPosts((prev) => prev.filter((p) => p.id !== id));
       toast.success("The post has been successfully deleted.");
     } catch (error) {

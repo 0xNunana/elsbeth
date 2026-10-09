@@ -34,6 +34,7 @@ import {
 import type { Post } from "@/types";
 
 import { createPost, updatePost } from "@/lib/posts";
+import { revalidatePost } from "@/app/actions";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -78,9 +79,11 @@ export function PostForm({ post }: PostFormProps) {
     try {
       if (post) {
         await updatePost(post.id, values);
+        await revalidatePost(post.id);
         toast.success("Post updated!");
       } else {
-        await createPost(values);
+        const id = await createPost(values);
+        await revalidatePost(id);
         toast.success("Post created!");
       }
       router.push("/admin");

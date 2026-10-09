@@ -1,11 +1,12 @@
 import { PostContent } from "@/components/post-content";
 import { getPageContent } from "@/lib/pages";
+import { authorName, siteName } from "@/lib/site";
 
 export const revalidate = 60;
 
 export const metadata = {
-  title: "About | Elsbeth's Quill",
-  description: "About Dagna Corona Holdbrook, the writer behind Elsbeth's Quill.",
+  title: `About | ${siteName}`,
+  description: `About ${authorName}, the writer behind ${siteName}.`,
 };
 
 export default async function AboutPage() {
@@ -18,7 +19,7 @@ export default async function AboutPage() {
           About the Author
         </h1>
         <h2 className="font-headline text-2xl text-muted-foreground mt-4">
-          Dagna Corona Holdbrook
+          {authorName}
         </h2>
       </header>
 

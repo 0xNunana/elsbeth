@@ -1,5 +1,6 @@
 import { PostList } from "@/components/post-list";
 import { getPosts } from "@/lib/posts";
+import { authorName } from "@/lib/site";
 
 // Re-render at most once a minute so new posts and vote counts show up without a redeploy.
 export const revalidate = 60;
@@ -15,7 +16,7 @@ export default async function HomePage() {
         </h1>
         <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto">
           A tranquil corner of the internet for poems, stories, and reflections
-          by Dagna Corona Obeng Holdbrook.
+          by {authorName}.
         </p>
       </section>
 

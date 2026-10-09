@@ -8,5 +8,5 @@ export const siteUrl = (
 ).replace(/\/$/, "");
 
 export const siteName = "Elsbeth's Quill";
-export const siteDescription =
-  "The creative space of Dagna Corona Holdbrook, a writer of poems, stories, and thoughts.";
+export const authorName = "Elsbeth Dawson";
+export const siteDescription = `The creative space of ${authorName}, a writer of poems, stories, and thoughts.`;

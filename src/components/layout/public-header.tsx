@@ -79,15 +79,14 @@ export function PublicHeader() {
           </Sheet>
         </div>
 
-        <div className="flex flex-1 items-center justify-end space-x-4">
-          <Button asChild>
-            {isAdmin ? (
+        {/* Readers never sign in; admins go to /login directly. */}
+        {isAdmin && (
+          <div className="flex flex-1 items-center justify-end space-x-4">
+            <Button asChild>
               <Link href="/admin">Admin</Link>
-            ) : (
-              <Link href="/login">Login</Link>
-            )}
-          </Button>
-        </div>
+            </Button>
+          </div>
+        )}
       </div>
     </header>
   );

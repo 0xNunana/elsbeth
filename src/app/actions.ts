@@ -9,3 +9,7 @@ export async function revalidatePost(postId: string) {
   revalidatePath("/");
   revalidatePath(`/posts/${postId}`);
 }
+
+export async function revalidateAbout() {
+  revalidatePath("/about");
+}

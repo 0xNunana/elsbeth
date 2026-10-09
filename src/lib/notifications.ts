@@ -1,18 +1,6 @@
 import { db } from "@/lib/firebase";
 import type { Notification } from "@/types";
-import {
-  collection,
-  getDocs,
-  doc,
-  getDoc,
-  addDoc,
-  updateDoc,
-  deleteDoc,
-  serverTimestamp,
-  query,
-  orderBy,
-  Timestamp,
-} from "firebase/firestore";
+import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 
 const notificationsCollection = collection(db, "notifications");
 

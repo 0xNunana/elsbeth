@@ -1,8 +1,8 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Voting } from "@/components/voting";
 import { Separator } from "@/components/ui/separator";
-import { EmailSignupForm } from "@/components/email-signup-form";
 import { getPost, getPosts } from "@/lib/posts";
 
 type PostPageProps = {
@@ -10,6 +10,25 @@ type PostPageProps = {
     id: string;
   };
 };
+
+export const revalidate = 60;
+
+export async function generateMetadata({
+  params,
+}: PostPageProps): Promise<Metadata> {
+  const post = await getPost(params.id);
+  if (!post) return {};
+  return {
+    title: `${post.title} | Elsbeth's Quill`,
+    description: post.excerpt,
+    openGraph: {
+      title: post.title,
+      description: post.excerpt,
+      type: "article",
+      publishedTime: post.createdAt,
+    },
+  };
+}
 
 export default async function PostPage({ params }: PostPageProps) {
   const post = await getPost(params.id);

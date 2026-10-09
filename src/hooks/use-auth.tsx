@@ -10,17 +10,30 @@ import {
 import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
+  signInWithPopup,
+  GoogleAuthProvider,
   signOut as firebaseSignOut,
   User,
-  Auth,
 } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 
+// Must match the UIDs in isAdmin() in firestore.rules, which is what actually
+// enforces access. This list only decides what the UI shows.
+const adminUids = (process.env.NEXT_PUBLIC_ADMIN_UIDS ?? "")
+  .split(",")
+  .map((uid) => uid.trim())
+  .filter(Boolean);
+
+export function isAdminUser(user: User | null): boolean {
+  return !!user && adminUids.includes(user.uid);
+}
+
 interface AuthContextType {
   user: User | null;
+  isAdmin: boolean;
   loading: boolean;
-  isInitialLoad: boolean;
-  signIn: (email: string, password: string) => Promise<void>;
+  signIn: (email: string, password: string) => Promise<User>;
+  signInWithGoogle: () => Promise<User>;
   signOut: () => Promise<void>;
 }
 
@@ -29,45 +42,48 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [isInitialLoad, setIsInitialLoad] = useState(true);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setUser(user);
       setLoading(false);
-      if (isInitialLoad) {
-        setIsInitialLoad(false);
-      }
     });
 
     return () => unsubscribe();
-  }, [isInitialLoad]);
+  }, []);
 
-  const signIn = async (email: string, password: string) => {
+  const withLoading = async <T,>(action: () => Promise<T>): Promise<T> => {
     setLoading(true);
     try {
-      await signInWithEmailAndPassword(auth, email, password);
+      return await action();
     } catch (error) {
       setLoading(false);
       throw error;
     }
   };
 
-  const signOut = async () => {
-    setLoading(true);
-    try {
-      await firebaseSignOut(auth);
-    } catch (error) {
-      setLoading(false);
-      throw error;
-    }
-  };
+  const signIn = (email: string, password: string) =>
+    withLoading(async () => {
+      const { user } = await signInWithEmailAndPassword(auth, email, password);
+      return user;
+    });
+
+  const signInWithGoogle = () =>
+    withLoading(async () => {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      const { user } = await signInWithPopup(auth, provider);
+      return user;
+    });
+
+  const signOut = () => withLoading(() => firebaseSignOut(auth));
 
   const value = {
     user,
+    isAdmin: isAdminUser(user),
     loading,
-    isInitialLoad,
     signIn,
+    signInWithGoogle,
     signOut,
   };
 

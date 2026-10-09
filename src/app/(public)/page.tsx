@@ -1,6 +1,9 @@
 import { PostCard } from "@/components/post-card";
 import { getPosts } from "@/lib/posts";
 
+// Re-render at most once a minute so new posts and vote counts show up without a redeploy.
+export const revalidate = 60;
+
 export default async function HomePage() {
   const posts = await getPosts();
 
@@ -15,6 +18,12 @@ export default async function HomePage() {
           by Dagna Corona Obeng Holdbrook.
         </p>
       </section>
+
+      {posts.length === 0 && (
+        <p className="text-center text-muted-foreground">
+          Nothing published yet. Check back soon.
+        </p>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
         {posts.map((post) => (

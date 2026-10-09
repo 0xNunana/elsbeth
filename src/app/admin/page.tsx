@@ -63,9 +63,14 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     async function fetchPosts() {
       setLoading(true);
-      const fetchedPosts = await getPosts();
-      setPosts(fetchedPosts);
-      setLoading(false);
+      try {
+        setPosts(await getPosts());
+      } catch (error) {
+        console.error(error);
+        toast.error("Failed to load posts.");
+      } finally {
+        setLoading(false);
+      }
     }
     fetchPosts();
   }, []);
@@ -74,7 +79,7 @@ export default function AdminDashboardPage() {
     setDeletingId(id);
     try {
       await deletePost(id);
-      setPosts(posts.filter((p) => p.id !== id));
+      setPosts((prev) => prev.filter((p) => p.id !== id));
       toast.success("The post has been successfully deleted.");
     } catch (error) {
       toast.error("Failed to delete the post.");
@@ -135,6 +140,16 @@ export default function AdminDashboardPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
+              {posts.length === 0 && (
+                <TableRow>
+                  <TableCell
+                    colSpan={4}
+                    className="text-center text-muted-foreground"
+                  >
+                    No posts yet.
+                  </TableCell>
+                </TableRow>
+              )}
               {posts.map((post) => (
                 <TableRow key={post.id}>
                   <TableCell className="font-medium">{post.title}</TableCell>

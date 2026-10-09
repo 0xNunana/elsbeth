@@ -1,0 +1,43 @@
+rules_version = '2';
+
+// The app writes to Firestore directly from the browser, so these rules are
+// the only thing protecting the data. Deploy with:
+//   firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Any user who can sign in (including accounts created via the public API
+    // key, if email sign-up is enabled) is NOT automatically an admin.
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.uid in ['k8YHtjSpl8MG0OzeFV1GBKxgPKD2', 'm9IGWW6xUWhJC8IE8s9I8ReA2rM2'];
+    }
+
+    function changedBy(field, maxStep) {
+      let delta = request.resource.data[field] - resource.data[field];
+      return request.resource.data[field] is int
+        && request.resource.data[field] >= 0
+        && delta >= -maxStep && delta <= maxStep;
+    }
+
+    match /posts/{postId} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      // Readers may only nudge the vote counters by one in either direction.
+      allow update: if isAdmin()
+        || (request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['likes', 'dislikes'])
+            && changedBy('likes', 1)
+            && changedBy('dislikes', 1));
+    }
+
+    match /notifications/{notificationId} {
+      allow create: if request.resource.data.keys().hasOnly(['email', 'createdAt'])
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
+        && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}

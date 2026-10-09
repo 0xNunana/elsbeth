@@ -16,7 +16,7 @@ const navLinks = [
 
 export function PublicHeader() {
   const pathname = usePathname();
-  const { user } = useAuth();
+  const { isAdmin } = useAuth();
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-14 items-center">
@@ -81,7 +81,7 @@ export function PublicHeader() {
 
         <div className="flex flex-1 items-center justify-end space-x-4">
           <Button asChild>
-            {user ? (
+            {isAdmin ? (
               <Link href="/admin">Admin</Link>
             ) : (
               <Link href="/login">Login</Link>

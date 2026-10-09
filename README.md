@@ -1,36 +1,40 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Elsbeth's Quill
 
-## Getting Started
+A small Next.js 14 (App Router) site for publishing poems, stories, and blog posts, backed by Firebase Auth and Firestore.
 
-First, run the development server:
+- Public pages (`/`, `/posts/[id]`, `/about`) render on the server and revalidate every 60 seconds.
+- `/admin` is a client-side dashboard gated by Firebase email/password sign-in.
+- Readers can like/dislike posts and subscribe for notifications (stored in the `notifications` collection).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Setup
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+1. Install dependencies: `npm install`
+2. Create `.env.local` with your Firebase web app config:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+   ```dotenv
+   NEXT_PUBLIC_API_KEY=
+   NEXT_PUBLIC_authDomain=
+   NEXT_PUBLIC_projectId=
+   NEXT_PUBLIC_storageBucket=
+   NEXT_PUBLIC_messagingSenderId=
+   NEXT_PUBLIC_appId=
+   NEXT_PUBLIC_measurementId=
+   NEXT_PUBLIC_ADMIN_UIDS=   # comma-separated, must match isAdmin() in firestore.rules
+   ```
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
+3. Enable the Email/Password and Google providers in Firebase (Authentication → Sign-in method). There is no sign-up page; admins are whoever is listed in `NEXT_PUBLIC_ADMIN_UIDS` and `firestore.rules`.
+4. Put the admin UIDs (Authentication → Users) in `firestore.rules` (`isAdmin()`), then deploy the rules:
+   `firebase deploy --only firestore:rules --project <projectId>`
+5. Run `npm run dev` and open <http://localhost:3000>.
 
-## Learn More
+## Scripts
 
-To learn more about Next.js, take a look at the following resources:
+- `npm run dev`: start the dev server
+- `npm run build`: production build (reads posts from Firestore at build time)
+- `npm run lint`: run ESLint
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Data model
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
+`posts/{id}`: `title`, `excerpt`, `content`, `type` (`poem` | `story` | `blog`), `createdAt` (server timestamp), `likes`, `dislikes`
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+`notifications/{id}`: `email`, `createdAt`

@@ -21,7 +21,6 @@ import {
 import { Logo } from "../logo";
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "sonner";
-import { Arrow } from "@radix-ui/react-tooltip";
 
 const menuItems = [
   { href: "/admin", label: "Dashboard", icon: Home },

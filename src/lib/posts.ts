@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { db } from "@/lib/firebase";
 import type { Post } from "@/types";
 import {
@@ -11,22 +12,28 @@ import {
   serverTimestamp,
   query,
   orderBy,
+  increment,
   Timestamp,
+  type DocumentSnapshot,
 } from "firebase/firestore";
 
 const postsCollection = collection(db, "posts");
 
-function postFromDoc(doc: any): Post {
-  const data = doc.data();
+type PostInput = Pick<Post, "title" | "content" | "excerpt" | "type">;
+
+function postFromDoc(doc: DocumentSnapshot): Post {
+  const data = doc.data() ?? {};
+  // createdAt is null until a pending serverTimestamp() resolves.
+  const createdAt = (data.createdAt as Timestamp | null)?.toDate() ?? new Date();
   return {
     id: doc.id,
     title: data.title,
     content: data.content,
     excerpt: data.excerpt,
     type: data.type,
-    createdAt: (data.createdAt as Timestamp).toDate().toISOString(),
-    likes: data.likes,
-    dislikes: data.dislikes,
+    createdAt: createdAt.toISOString(),
+    likes: data.likes ?? 0,
+    dislikes: data.dislikes ?? 0,
   };
 }
 
@@ -36,17 +43,16 @@ export async function getPosts(): Promise<Post[]> {
   return snapshot.docs.map(postFromDoc);
 }
 
-export async function getPost(id: string): Promise<Post | null> {
+// Wrapped in cache() so generateMetadata and the page share one read per request.
+export const getPost = cache(async (id: string): Promise<Post | null> => {
   const postDoc = await getDoc(doc(postsCollection, id));
   if (!postDoc.exists()) {
     return null;
   }
   return postFromDoc(postDoc);
-}
+});
 
-export async function createPost(
-  post: Omit<Post, "id" | "createdAt" | "likes" | "dislikes">
-): Promise<string> {
+export async function createPost(post: PostInput): Promise<string> {
   const newPost = {
     ...post,
     createdAt: serverTimestamp(),
@@ -59,7 +65,7 @@ export async function createPost(
 
 export async function updatePost(
   id: string,
-  post: Partial<Post>
+  post: Partial<PostInput>
 ): Promise<void> {
   await updateDoc(doc(postsCollection, id), post);
 }
@@ -68,10 +74,15 @@ export async function deletePost(id: string): Promise<void> {
   await deleteDoc(doc(postsCollection, id));
 }
 
-export async function updateVotes(
+// Applies relative changes atomically so concurrent voters don't overwrite each other.
+export async function applyVote(
   id: string,
-  likes: number,
-  dislikes: number
+  likesDelta: number,
+  dislikesDelta: number
 ): Promise<void> {
-  await updateDoc(doc(postsCollection, id), { likes, dislikes });
+  const changes: Record<string, ReturnType<typeof increment>> = {};
+  if (likesDelta) changes.likes = increment(likesDelta);
+  if (dislikesDelta) changes.dislikes = increment(dislikesDelta);
+  if (Object.keys(changes).length === 0) return;
+  await updateDoc(doc(postsCollection, id), changes);
 }

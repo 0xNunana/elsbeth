@@ -1,13 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ThumbsDown, ThumbsUp } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { updateVotes } from "@/lib/posts";
-import { useAuth } from "@/hooks/use-auth";
+import { applyVote } from "@/lib/posts";
 import { toast } from "sonner";
+
+type Vote = "like" | "dislike";
+
+const storageKey = (postId: string) => `vote:${postId}`;
 
 type VotingProps = {
   postId: string;
@@ -18,41 +21,38 @@ type VotingProps = {
 export function Voting({ postId, initialLikes, initialDislikes }: VotingProps) {
   const [likes, setLikes] = useState(initialLikes);
   const [dislikes, setDislikes] = useState(initialDislikes);
-  const [voted, setVoted] = useState<"like" | "dislike" | null>(null);
+  const [voted, setVoted] = useState<Vote | null>(null);
 
-  const { user } = useAuth();
-
-  const handleVote = async (type: "like" | "dislike") => {
-    if (!user) {
-      toast.error("Please log in to vote.");
-      return;
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(storageKey(postId));
+      if (stored === "like" || stored === "dislike") setVoted(stored);
+    } catch {
+      // Storage unavailable (e.g. private mode); fall back to no remembered vote.
     }
+  }, [postId]);
 
-    let newLikes = likes;
-    let newDislikes = dislikes;
+  const rememberVote = (vote: Vote | null) => {
+    try {
+      if (vote) localStorage.setItem(storageKey(postId), vote);
+      else localStorage.removeItem(storageKey(postId));
+    } catch {}
+  };
 
-    if (voted === type) {
-      // Un-vote
-      if (type === "like") newLikes--;
-      if (type === "dislike") newDislikes--;
-      setVoted(null);
-    } else {
-      // Change vote
-      if (voted === "like") newLikes--;
-      if (voted === "dislike") newDislikes--;
+  const handleVote = async (type: Vote) => {
+    // Clicking the active vote removes it; otherwise switch to the new one.
+    const nextVote = voted === type ? null : type;
+    const likesDelta = (nextVote === "like" ? 1 : 0) - (voted === "like" ? 1 : 0);
+    const dislikesDelta =
+      (nextVote === "dislike" ? 1 : 0) - (voted === "dislike" ? 1 : 0);
 
-      // Cast new vote
-      if (type === "like") newLikes++;
-      if (type === "dislike") newDislikes++;
-
-      setVoted(type);
-    }
-
-    setLikes(newLikes);
-    setDislikes(newDislikes);
+    setVoted(nextVote);
+    setLikes(likes + likesDelta);
+    setDislikes(dislikes + dislikesDelta);
 
     try {
-      await updateVotes(postId, newLikes, newDislikes);
+      await applyVote(postId, likesDelta, dislikesDelta);
+      rememberVote(nextVote);
       toast.success("Thank you for your feedback!");
     } catch (e) {
       console.error("Failed to update votes", e);

@@ -1,5 +1,3 @@
-import Image from "next/image";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
 
 export default async function AboutPage() {
   return (

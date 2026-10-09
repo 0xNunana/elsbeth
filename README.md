@@ -1,6 +1,6 @@
 # Elsbeth's Quill
 
-A small Next.js 14 (App Router) site for publishing poems, stories, and blog posts, backed by Firebase Auth and Firestore.
+A small Next.js 15 (App Router) site for publishing poems, stories, and blog posts, backed by Firebase Auth and Firestore.
 
 - Public pages (`/`, `/posts/[id]`, `/about`) render on the server and revalidate every 60 seconds.
 - `/admin` is a client-side dashboard gated by Firebase email/password sign-in.

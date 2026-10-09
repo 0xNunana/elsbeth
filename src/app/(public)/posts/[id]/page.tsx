@@ -7,9 +7,7 @@ import { Separator } from "@/components/ui/separator";
 import { getPost, getPosts } from "@/lib/posts";
 
 type PostPageProps = {
-  params: {
-    id: string;
-  };
+  params: Promise<{ id: string }>;
 };
 
 export const revalidate = 60;
@@ -17,7 +15,8 @@ export const revalidate = 60;
 export async function generateMetadata({
   params,
 }: PostPageProps): Promise<Metadata> {
-  const post = await getPost(params.id);
+  const { id } = await params;
+  const post = await getPost(id);
   if (!post) return {};
   return {
     title: `${post.title} | Elsbeth's Quill`,
@@ -32,7 +31,8 @@ export async function generateMetadata({
 }
 
 export default async function PostPage({ params }: PostPageProps) {
-  const post = await getPost(params.id);
+  const { id } = await params;
+  const post = await getPost(id);
 
   if (!post) {
     notFound();

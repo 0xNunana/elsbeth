@@ -44,6 +44,7 @@ A small Next.js 14 (App Router) site for publishing poems, stories, and blog pos
 - `npm run dev`: start the dev server
 - `npm run build`: production build (reads posts from Firestore at build time)
 - `npm run lint`: run ESLint
+- `npm run test:rules`: test `firestore.rules` against the Firestore emulator (needs Java)
 
 ## Data model
 

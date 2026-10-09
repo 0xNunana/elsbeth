@@ -1,4 +1,4 @@
-import { PostCard } from "@/components/post-card";
+import { PostList } from "@/components/post-list";
 import { getPosts } from "@/lib/posts";
 
 // Re-render at most once a minute so new posts and vote counts show up without a redeploy.
@@ -19,17 +19,7 @@ export default async function HomePage() {
         </p>
       </section>
 
-      {posts.length === 0 && (
-        <p className="text-center text-muted-foreground">
-          Nothing published yet. Check back soon.
-        </p>
-      )}
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-        {posts.map((post) => (
-          <PostCard key={post.id} post={post} />
-        ))}
-      </div>
+      <PostList posts={posts} />
     </div>
   );
 }

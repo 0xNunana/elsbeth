@@ -3,11 +3,15 @@ import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 import { AuthProvider } from "@/hooks/use-auth";
+import { siteDescription, siteName, siteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Elsbeth's Quill",
-  description:
-    "The creative space of Dagna Corona Holdbrook, a writer of poems, stories, and thoughts.",
+  metadataBase: new URL(siteUrl),
+  title: siteName,
+  description: siteDescription,
+  alternates: {
+    types: { "application/rss+xml": [{ url: "/feed.xml", title: siteName }] },
+  },
 };
 
 export default function RootLayout({

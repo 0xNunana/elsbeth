@@ -20,6 +20,7 @@ A small Next.js 14 (App Router) site for publishing poems, stories, and blog pos
    NEXT_PUBLIC_appId=
    NEXT_PUBLIC_measurementId=
    NEXT_PUBLIC_ADMIN_UIDS=   # comma-separated, must match isAdmin() in firestore.rules
+   NEXT_PUBLIC_SITE_URL=     # e.g. https://example.com, used for sitemap, RSS and share links
    ```
 
 3. Enable the Email/Password and Google providers in Firebase (Authentication → Sign-in method). There is no sign-up page; admins are whoever is listed in `NEXT_PUBLIC_ADMIN_UIDS` and `firestore.rules`.

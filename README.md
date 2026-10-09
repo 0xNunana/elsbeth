@@ -28,6 +28,17 @@ A small Next.js 14 (App Router) site for publishing poems, stories, and blog pos
    `firebase deploy --only firestore:rules --project <projectId>`
 5. Run `npm run dev` and open <http://localhost:3000>.
 
+## New-post emails (Cloud Functions)
+
+`functions/` emails every subscriber when a post is published, removes duplicate signups, and backs the `/unsubscribe` page linked from each email. Emails are sent through [Resend](https://resend.com).
+
+1. Upgrade the Firebase project to the Blaze (pay-as-you-go) plan; Cloud Functions require it.
+2. Create a Resend account, verify your sending domain, and create an API key.
+3. Store the key: `firebase functions:secrets:set RESEND_API_KEY --project <projectId>`
+4. Deploy: `firebase deploy --only functions --project <projectId>`. On first deploy you'll be asked for:
+   - `EMAIL_FROM`, e.g. `Elsbeth's Quill <hello@yourdomain.com>` (must be on the verified domain)
+   - `SITE_URL`, e.g. `https://yourdomain.com`
+
 ## Scripts
 
 - `npm run dev`: start the dev server

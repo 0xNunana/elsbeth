@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Voting } from "@/components/voting";
+import { PostContent } from "@/components/post-content";
 import { Separator } from "@/components/ui/separator";
 import { getPost, getPosts } from "@/lib/posts";
 
@@ -56,9 +57,7 @@ export default async function PostPage({ params }: PostPageProps) {
         </p>
       </header>
 
-      <div className="prose prose-lg dark:prose-invert max-w-none mx-auto whitespace-pre-wrap font-body leading-relaxed text-foreground">
-        {post.content}
-      </div>
+      <PostContent content={post.content} className="mx-auto" />
 
       <Separator className="my-12" />
 

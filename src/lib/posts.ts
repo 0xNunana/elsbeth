@@ -13,13 +13,17 @@ import {
   query,
   orderBy,
   increment,
+  writeBatch,
   Timestamp,
   type DocumentSnapshot,
 } from "firebase/firestore";
 
 const postsCollection = collection(db, "posts");
+// Unpublished work lives in its own admin-only collection, so public queries
+// on posts never need to filter drafts out.
+const draftsCollection = collection(db, "drafts");
 
-type PostInput = Pick<Post, "title" | "content" | "excerpt" | "type">;
+export type PostInput = Pick<Post, "title" | "content" | "excerpt" | "type">;
 
 function postFromDoc(doc: DocumentSnapshot): Post {
   const data = doc.data() ?? {};
@@ -85,4 +89,47 @@ export async function applyVote(
   if (dislikesDelta) changes.dislikes = increment(dislikesDelta);
   if (Object.keys(changes).length === 0) return;
   await updateDoc(doc(postsCollection, id), changes);
+}
+
+export async function getDrafts(): Promise<Post[]> {
+  const q = query(draftsCollection, orderBy("createdAt", "desc"));
+  const snapshot = await getDocs(q);
+  return snapshot.docs.map(postFromDoc);
+}
+
+export async function getDraft(id: string): Promise<Post | null> {
+  const draftDoc = await getDoc(doc(draftsCollection, id));
+  return draftDoc.exists() ? postFromDoc(draftDoc) : null;
+}
+
+export async function createDraft(draft: PostInput): Promise<string> {
+  const docRef = await addDoc(draftsCollection, {
+    ...draft,
+    createdAt: serverTimestamp(),
+  });
+  return docRef.id;
+}
+
+export async function updateDraft(
+  id: string,
+  draft: Partial<PostInput>
+): Promise<void> {
+  await updateDoc(doc(draftsCollection, id), draft);
+}
+
+export async function deleteDraft(id: string): Promise<void> {
+  await deleteDoc(doc(draftsCollection, id));
+}
+
+// Moves a draft into posts under the same id, in one atomic write.
+export async function publishDraft(id: string, post: PostInput): Promise<void> {
+  const batch = writeBatch(db);
+  batch.set(doc(postsCollection, id), {
+    ...post,
+    createdAt: serverTimestamp(),
+    likes: 0,
+    dislikes: 0,
+  });
+  batch.delete(doc(draftsCollection, id));
+  await batch.commit();
 }

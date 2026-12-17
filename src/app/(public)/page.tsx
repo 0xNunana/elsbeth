@@ -73,7 +73,7 @@ export default async function HomePage() {
         </section>
       ) : (
         <p className="pb-16 text-center text-lg text-muted-foreground">
-          The first piece is on its way. Subscribe below to hear when it&apos;s out.
+          The first piece is on its way.
         </p>
       )}
 

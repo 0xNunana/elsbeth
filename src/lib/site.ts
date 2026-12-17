@@ -8,6 +8,12 @@ export const siteUrl = (
 ).replace(/\/$/, "");
 
 export const siteName = "Elsbeth's Quill";
+
+// The subscribe form only shows once the email Cloud Functions are deployed
+// (see README, "New-post emails"); until then it would promise emails that
+// never arrive. Set NEXT_PUBLIC_SUBSCRIPTIONS_ENABLED=true to turn it on.
+export const subscriptionsEnabled =
+  process.env.NEXT_PUBLIC_SUBSCRIPTIONS_ENABLED === "true";
 export const authorName = "Elsbeth Dawson";
 export const siteDescription = `The creative space of ${authorName}, a writer of poems, stories, and thoughts.`;
 

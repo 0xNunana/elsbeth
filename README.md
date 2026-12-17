@@ -21,6 +21,7 @@ A small Next.js 16 (App Router) site for publishing poems, stories, and blog pos
    NEXT_PUBLIC_measurementId=
    NEXT_PUBLIC_SITE_URL=     # e.g. https://example.com, used for sitemap, RSS, canonical and share links
    NEXT_PUBLIC_RECAPTCHA_SITE_KEY=   # optional: turns on App Check (see Security below)
+   NEXT_PUBLIC_SUBSCRIPTIONS_ENABLED=   # "true" shows the subscribe form; only once the email functions are deployed
    ```
 
 3. Enable the **Email/Password**, **Google** and **Anonymous** providers in Firebase (Authentication → Sign-in method). Anonymous sign-in is what lets each reader vote once.
@@ -38,7 +39,7 @@ A small Next.js 16 (App Router) site for publishing poems, stories, and blog pos
 
 ## New-post emails (Cloud Functions)
 
-`functions/` handles the mailing list. Emails are sent through [Resend](https://resend.com).
+`functions/` handles the mailing list. Emails are sent through [Resend](https://resend.com). The subscribe form stays hidden until `NEXT_PUBLIC_SUBSCRIPTIONS_ENABLED=true`, so set that only after the functions below are deployed.
 
 - `onSubscriberCreated`: drops duplicate signups and emails a confirmation link to `/subscribe/confirm`. An address that is already subscribed, or got a confirmation in the last 24 hours, gets nothing, so the form can't be used to flood someone's inbox.
 - `confirmSubscription`, `unsubscribe`: back the `/subscribe/confirm` and `/unsubscribe` pages. Both act only when the reader clicks the button, so mail scanners that open links can't trigger them.

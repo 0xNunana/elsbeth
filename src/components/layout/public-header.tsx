@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/sheet";
 import { Menu } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { subscriptionsEnabled } from "@/lib/site";
 
 const navLinks = [
   { href: "/", label: "Writing" },
@@ -46,9 +47,11 @@ export function PublicHeader() {
               {link.label}
             </Link>
           ))}
-          <Button asChild variant="outline">
-            <a href="#subscribe">Subscribe</a>
-          </Button>
+          {subscriptionsEnabled && (
+            <Button asChild variant="outline">
+              <a href="#subscribe">Subscribe</a>
+            </Button>
+          )}
           {/* Readers never sign in; admins go to /login directly. */}
           {isAdmin && (
             <Button asChild>
@@ -88,9 +91,11 @@ export function PublicHeader() {
                       {link.label}
                     </Link>
                   ))}
-                  <a href="#subscribe" className="hover:text-highlight">
-                    Subscribe
-                  </a>
+                  {subscriptionsEnabled && (
+                    <a href="#subscribe" className="hover:text-highlight">
+                      Subscribe
+                    </a>
+                  )}
                   {isAdmin && (
                     <Link href="/admin" className="hover:text-highlight">
                       Admin

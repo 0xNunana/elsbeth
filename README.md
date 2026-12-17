@@ -22,6 +22,8 @@ A small Next.js 16 (App Router) site for publishing poems, stories, and blog pos
    NEXT_PUBLIC_SITE_URL=     # e.g. https://example.com, used for sitemap, RSS, canonical and share links
    NEXT_PUBLIC_RECAPTCHA_SITE_KEY=   # optional: turns on App Check (see Security below)
    NEXT_PUBLIC_SUBSCRIPTIONS_ENABLED=   # "true" shows the subscribe form; only once the email functions are deployed
+   NEXT_PUBLIC_CONTACT_EMAIL=           # address for data requests, shown on /privacy
+   NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION=   # Search Console HTML-tag token (Google OAuth branding)
    ```
 
 3. Enable the **Email/Password**, **Google** and **Anonymous** providers in Firebase (Authentication → Sign-in method). Anonymous sign-in is what lets each reader vote once.

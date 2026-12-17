@@ -14,6 +14,7 @@ import {
   orderBy,
   increment,
   writeBatch,
+  runTransaction,
   Timestamp,
   type DocumentSnapshot,
 } from "firebase/firestore";
@@ -78,17 +79,44 @@ export async function deletePost(id: string): Promise<void> {
   await deleteDoc(doc(postsCollection, id));
 }
 
-// Applies relative changes atomically so concurrent voters don't overwrite each other.
-export async function applyVote(
-  id: string,
-  likesDelta: number,
-  dislikesDelta: number
-): Promise<void> {
-  const changes: Record<string, ReturnType<typeof increment>> = {};
-  if (likesDelta) changes.likes = increment(likesDelta);
-  if (dislikesDelta) changes.dislikes = increment(dislikesDelta);
-  if (Object.keys(changes).length === 0) return;
-  await updateDoc(doc(postsCollection, id), changes);
+export type Vote = "like" | "dislike";
+
+const voteDoc = (postId: string, uid: string) =>
+  doc(db, "posts", postId, "votes", uid);
+
+export async function getMyVote(postId: string, uid: string): Promise<Vote | null> {
+  const snapshot = await getDoc(voteDoc(postId, uid));
+  const value = snapshot.get("value");
+  return value === "like" || value === "dislike" ? value : null;
+}
+
+// Records this visitor's vote and moves the post's counters by exactly the
+// difference, in one transaction. firestore.rules rejects any counter change
+// that doesn't match the visitor's own vote doc, so each visitor counts once.
+// Returns the vote now stored and the counter changes that were applied.
+export async function castVote(
+  postId: string,
+  uid: string,
+  choice: Vote
+): Promise<{ vote: Vote | null; likesDelta: number; dislikesDelta: number }> {
+  return runTransaction(db, async (tx) => {
+    const ref = voteDoc(postId, uid);
+    const current = (await tx.get(ref)).get("value") as Vote | undefined;
+    // Clicking the active vote removes it; otherwise switch to the new one.
+    const next = current === choice ? null : choice;
+    const likesDelta = Number(next === "like") - Number(current === "like");
+    const dislikesDelta = Number(next === "dislike") - Number(current === "dislike");
+
+    if (next) tx.set(ref, { value: next });
+    else tx.delete(ref);
+
+    const changes: Record<string, ReturnType<typeof increment>> = {};
+    if (likesDelta) changes.likes = increment(likesDelta);
+    if (dislikesDelta) changes.dislikes = increment(dislikesDelta);
+    if (Object.keys(changes).length) tx.update(doc(postsCollection, postId), changes);
+
+    return { vote: next, likesDelta, dislikesDelta };
+  });
 }
 
 export async function getDrafts(): Promise<Post[]> {

@@ -1,9 +1,14 @@
+import type { Metadata } from "next";
 import { PostList } from "@/components/post-list";
 import { getPosts } from "@/lib/posts";
-import { authorName } from "@/lib/site";
+import { feedAlternates, authorName } from "@/lib/site";
 
 // Re-render at most once a minute so new posts and vote counts show up without a redeploy.
 export const revalidate = 60;
+
+export const metadata: Metadata = {
+  alternates: { ...feedAlternates, canonical: "/" },
+};
 
 export default async function HomePage() {
   const posts = await getPosts();

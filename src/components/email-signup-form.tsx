@@ -10,6 +10,7 @@ import {
   FormControl,
   FormField,
   FormItem,
+  FormLabel,
   FormMessage,
 } from "@/components/ui/form";
 import { toast } from "sonner";
@@ -39,7 +40,7 @@ export function EmailSignupForm() {
     setIsSubmitting(true);
     try {
       await createNotification(values);
-      toast.success("Subscription successful!");
+      toast.success("Almost done! Check your inbox for a link to confirm.");
       form.reset();
     } catch (error) {
       toast.error("Subscription failed. Please try again.");
@@ -51,9 +52,9 @@ export function EmailSignupForm() {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="w-full max-w-sm">
-        <h3 className="mb-2 font-headline text-lg font-semibold">
+        <h2 className="mb-2 font-headline text-lg font-semibold">
           Stay Updated
-        </h3>
+        </h2>
         <p className="mb-4 text-sm text-muted-foreground">
           Get notified when new content is published.
         </p>
@@ -62,16 +63,18 @@ export function EmailSignupForm() {
             control={form.control}
             name="email"
             render={({ field }) => (
-              <FormItem className="flex-1">
+              <FormItem className="flex-1 space-y-0">
+                <FormLabel className="sr-only">Email address</FormLabel>
                 <FormControl>
                   <Input
                     type="email"
+                    autoComplete="email"
                     placeholder="Enter your email"
                     {...field}
                     className="bg-card"
                   />
                 </FormControl>
-                <FormMessage />
+                <FormMessage className="mt-2" />
               </FormItem>
             )}
           />

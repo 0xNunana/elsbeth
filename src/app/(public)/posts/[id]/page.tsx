@@ -5,6 +5,7 @@ import { Voting } from "@/components/voting";
 import { PostContent } from "@/components/post-content";
 import { Separator } from "@/components/ui/separator";
 import { getPost, getPosts } from "@/lib/posts";
+import { feedAlternates, authorName, siteName } from "@/lib/site";
 
 type PostPageProps = {
   params: Promise<{ id: string }>;
@@ -17,15 +18,21 @@ export async function generateMetadata({
 }: PostPageProps): Promise<Metadata> {
   const { id } = await params;
   const post = await getPost(id);
-  if (!post) return {};
+  if (!post) return { title: "Page not found", robots: { index: false } };
+  // Excerpts are written for cards and may contain line breaks.
+  const description = post.excerpt.replace(/\s+/g, " ").trim();
   return {
-    title: `${post.title} | Elsbeth's Quill`,
-    description: post.excerpt,
+    title: post.title,
+    description,
+    alternates: { ...feedAlternates, canonical: `/posts/${post.id}` },
     openGraph: {
       title: post.title,
-      description: post.excerpt,
+      description,
       type: "article",
+      siteName,
+      url: `/posts/${post.id}`,
       publishedTime: post.createdAt,
+      authors: [authorName],
     },
   };
 }

@@ -1,10 +1,10 @@
 # Elsbeth's Quill
 
-A small Next.js 15 (App Router) site for publishing poems, stories, and blog posts, backed by Firebase Auth and Firestore.
+A small Next.js 16 (App Router) site for publishing poems, stories, and blog posts, backed by Firebase Auth and Firestore.
 
 - Public pages (`/`, `/posts/[id]`, `/about`) render on the server and revalidate every 60 seconds.
-- `/admin` is a client-side dashboard gated by Firebase email/password sign-in.
-- Readers can like/dislike posts and subscribe for notifications (stored in the `notifications` collection).
+- `/admin` is a client-side dashboard for users with the `admin` custom claim (email/password or Google sign-in).
+- Readers can like/dislike posts (one vote each, via a silent anonymous sign-in on their first vote) and subscribe to new-post emails with double opt-in.
 
 ## Setup
 
@@ -19,18 +19,32 @@ A small Next.js 15 (App Router) site for publishing poems, stories, and blog pos
    NEXT_PUBLIC_messagingSenderId=
    NEXT_PUBLIC_appId=
    NEXT_PUBLIC_measurementId=
-   NEXT_PUBLIC_ADMIN_UIDS=   # comma-separated, must match isAdmin() in firestore.rules
-   NEXT_PUBLIC_SITE_URL=     # e.g. https://example.com, used for sitemap, RSS and share links
+   NEXT_PUBLIC_SITE_URL=     # e.g. https://example.com, used for sitemap, RSS, canonical and share links
+   NEXT_PUBLIC_RECAPTCHA_SITE_KEY=   # optional: turns on App Check (see Security below)
    ```
 
-3. Enable the Email/Password and Google providers in Firebase (Authentication → Sign-in method). There is no sign-up page; admins are whoever is listed in `NEXT_PUBLIC_ADMIN_UIDS` and `firestore.rules`.
-4. Put the admin UIDs (Authentication → Users) in `firestore.rules` (`isAdmin()`), then deploy the rules:
-   `firebase deploy --only firestore:rules --project <projectId>`
-5. Run `npm run dev` and open <http://localhost:3000>.
+3. Enable the **Email/Password**, **Google** and **Anonymous** providers in Firebase (Authentication → Sign-in method). Anonymous sign-in is what lets each reader vote once.
+4. Make yourself an admin. There is no sign-up page; admins are users with the `admin` custom claim, which `firestore.rules`, the dashboard and the server actions all check:
+
+   ```sh
+   npm --prefix functions install
+   gcloud auth application-default login   # once, any account with Firebase Auth admin access
+   node functions/scripts/set-admin.mjs --project <projectId> you@example.com
+   ```
+
+   Sign out and back in afterwards so your token picks up the claim. Use `--remove` to revoke.
+5. Deploy the rules: `firebase deploy --only firestore:rules --project <projectId>`
+6. Run `npm run dev` and open <http://localhost:3000>.
 
 ## New-post emails (Cloud Functions)
 
-`functions/` emails every subscriber when a post is published, removes duplicate signups, and backs the `/unsubscribe` page linked from each email. Emails are sent through [Resend](https://resend.com).
+`functions/` handles the mailing list. Emails are sent through [Resend](https://resend.com).
+
+- `onSubscriberCreated`: drops duplicate signups and emails a confirmation link to `/subscribe/confirm`. An address that is already subscribed, or got a confirmation in the last 24 hours, gets nothing, so the form can't be used to flood someone's inbox.
+- `confirmSubscription`, `unsubscribe`: back the `/subscribe/confirm` and `/unsubscribe` pages. Both act only when the reader clicks the button, so mail scanners that open links can't trigger them.
+- `unsubscribeOneClick`: the `List-Unsubscribe` target for one-click unsubscribe (RFC 8058), which Gmail and Yahoo require of bulk senders.
+- `emailSubscribersOnPublish`: emails confirmed subscribers when a post is published. Subscribers from before double opt-in have no `confirmed` field and still get emails.
+- `cleanupPendingSubscribers`: daily, deletes signups left unconfirmed for 7 days.
 
 1. Upgrade the Firebase project to the Blaze (pay-as-you-go) plan; Cloud Functions require it.
 2. Create a Resend account, verify your sending domain, and create an API key.
@@ -39,15 +53,37 @@ A small Next.js 15 (App Router) site for publishing poems, stories, and blog pos
    - `EMAIL_FROM`, e.g. `Elsbeth's Quill <hello@yourdomain.com>` (must be on the verified domain)
    - `SITE_URL`, e.g. `https://yourdomain.com`
 
+## Security
+
+- `firestore.rules` is the real access control; `npm run test:rules` covers it, including vote stuffing and fake subscriptions.
+- Server actions (cache revalidation) verify the caller's Firebase ID token and admin claim (`src/lib/verify-admin.ts`).
+- `next.config.mjs` sends a Content-Security-Policy, HSTS, `X-Frame-Options`, `nosniff`, `Referrer-Policy` and `Permissions-Policy`, and `noindex` for `/login`, `/admin` and the email-link pages.
+- **App Check** (recommended): register the site with reCAPTCHA Enterprise in Firebase console → App Check, set `NEXT_PUBLIC_RECAPTCHA_SITE_KEY`, redeploy, watch the App Check metrics for a few days, then enforce it for Firestore, Authentication and Cloud Functions. Until it's enforced, scripts using the public API key can still create anonymous voters and signups (each one rate-limited by the rules and functions above).
+- In Google Cloud console → APIs & Services → Credentials, restrict the browser API key to your site's domains (keep `localhost` for development), and in Firebase → Authentication → Settings turn on **email enumeration protection**.
+
+## Deploying these changes to an existing site
+
+Order matters, because the new rules and the new client expect each other:
+
+1. Enable the Anonymous provider (Setup step 3) and grant your admin claim (step 4), then sign out and back in.
+2. `firebase deploy --only functions --project <projectId>`; confirm the deletion of the old `dedupeSubscriber` function when asked.
+3. Deploy the site and `firebase deploy --only firestore:rules` back to back: signups and votes fail in the short gap between them.
+
 ## Scripts
 
 - `npm run dev`: start the dev server
 - `npm run build`: production build (reads posts from Firestore at build time)
-- `npm run lint`: run ESLint
+- `npm run lint`: run ESLint (flat config in `eslint.config.mjs`)
 - `npm run test:rules`: test `firestore.rules` against the Firestore emulator (needs Java)
 
 ## Data model
 
 `posts/{id}`: `title`, `excerpt`, `content`, `type` (`poem` | `story` | `blog`), `createdAt` (server timestamp), `likes`, `dislikes`
 
-`notifications/{id}`: `email`, `createdAt`
+`posts/{id}/votes/{uid}`: `value` (`like` | `dislike`), one per voter, readable only by that voter
+
+`drafts/{id}`: same fields as a post, admin-only
+
+`pages/{slug}`: `content` (Markdown), `updatedAt`
+
+`notifications/{id}`: `email` (lowercase), `createdAt`, `confirmed`, `confirmedAt`

@@ -19,4 +19,6 @@ export type User = {
 export type Notification = {
   email: string;
   createdAt: string;
+  // false until the subscriber clicks the confirmation link.
+  confirmed: boolean;
 };

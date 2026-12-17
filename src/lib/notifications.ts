@@ -1,16 +1,14 @@
 import { db } from "@/lib/firebase";
-import type { Notification } from "@/types";
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 
 const notificationsCollection = collection(db, "notifications");
 
-export async function createNotification(
-  notification: Omit<Notification, "createdAt">
-): Promise<string> {
-  const newNotification = {
-    ...notification,
+// Signups start unconfirmed. A Cloud Function emails a confirmation link, and
+// only confirmed addresses get new-post emails (double opt-in).
+export async function createNotification({ email }: { email: string }): Promise<void> {
+  await addDoc(notificationsCollection, {
+    email: email.trim().toLowerCase(),
     createdAt: serverTimestamp(),
-  };
-  const docRef = await addDoc(notificationsCollection, newNotification);
-  return docRef.id;
+    confirmed: false,
+  });
 }

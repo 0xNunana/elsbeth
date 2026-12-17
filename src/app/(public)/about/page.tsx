@@ -1,12 +1,21 @@
+import type { Metadata } from "next";
 import { PostContent } from "@/components/post-content";
 import { getPageContent } from "@/lib/pages";
-import { authorName, siteName } from "@/lib/site";
+import { feedAlternates, authorName, siteName } from "@/lib/site";
 
 export const revalidate = 60;
 
-export const metadata = {
-  title: `About | ${siteName}`,
+export const metadata: Metadata = {
+  title: "About",
   description: `About ${authorName}, the writer behind ${siteName}.`,
+  alternates: { ...feedAlternates, canonical: "/about" },
+  openGraph: {
+    type: "profile",
+    siteName,
+    title: `About ${authorName}`,
+    description: `About ${authorName}, the writer behind ${siteName}.`,
+    url: "/about",
+  },
 };
 
 export default async function AboutPage() {

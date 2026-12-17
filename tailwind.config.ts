@@ -17,8 +17,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        body: ["Literata", "serif"],
-        headline: ['"Space Grotesk"', "sans-serif"],
+        body: ["var(--font-literata)", "Literata", "serif"],
+        headline: ["var(--font-space-grotesk)", '"Space Grotesk"', "sans-serif"],
         code: ["monospace"],
       },
       colors: {

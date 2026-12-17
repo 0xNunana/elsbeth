@@ -8,7 +8,8 @@ import {
   ReactNode,
 } from "react";
 import {
-  onAuthStateChanged,
+  onIdTokenChanged,
+  signInAnonymously,
   signInWithEmailAndPassword,
   signInWithPopup,
   GoogleAuthProvider,
@@ -17,15 +18,19 @@ import {
 } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 
-// Must match the UIDs in isAdmin() in firestore.rules, which is what actually
-// enforces access. This list only decides what the UI shows.
-const adminUids = (process.env.NEXT_PUBLIC_ADMIN_UIDS ?? "")
-  .split(",")
-  .map((uid) => uid.trim())
-  .filter(Boolean);
+// Admins carry an `admin: true` custom claim (set with
+// functions/scripts/set-admin.mjs). firestore.rules checks the same claim and
+// is what actually enforces access; this only decides what the UI shows.
+export async function isAdminUser(user: User | null): Promise<boolean> {
+  if (!user || user.isAnonymous) return false;
+  const { claims } = await user.getIdTokenResult();
+  return claims.admin === true;
+}
 
-export function isAdminUser(user: User | null): boolean {
-  return !!user && adminUids.includes(user.uid);
+// Voting needs a signed-in user so firestore.rules can allow one vote each.
+// Readers never see a login: they get an anonymous account on their first vote.
+export async function ensureVoter(): Promise<User> {
+  return auth.currentUser ?? (await signInAnonymously(auth)).user;
 }
 
 interface AuthContextType {
@@ -41,11 +46,16 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
+    // onIdTokenChanged (not onAuthStateChanged) so a newly granted claim shows
+    // up as soon as the token refreshes.
+    const unsubscribe = onIdTokenChanged(auth, async (user) => {
+      const admin = await isAdminUser(user).catch(() => false);
       setUser(user);
+      setIsAdmin(admin);
       setLoading(false);
     });
 
@@ -80,7 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = {
     user,
-    isAdmin: isAdminUser(user),
+    isAdmin,
     loading,
     signIn,
     signInWithGoogle,

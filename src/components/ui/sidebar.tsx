@@ -660,10 +660,10 @@ const SidebarMenuSkeleton = React.forwardRef<
     showIcon?: boolean
   }
 >(({ className, showIcon = false, ...props }, ref) => {
-  // Random width between 50 to 90%.
-  const width = React.useMemo(() => {
-    return `${Math.floor(Math.random() * 40) + 50}%`
-  }, [])
+  // A width between 50 and 90% that varies per skeleton but is stable across
+  // renders (and server/client), derived from React's id instead of Math.random.
+  const id = React.useId()
+  const width = `${50 + ([...id].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 40)}%`
 
   return (
     <div

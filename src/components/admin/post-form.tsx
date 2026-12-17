@@ -1,6 +1,6 @@
 "use client";
 
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useRouter } from "next/navigation";
@@ -43,6 +43,7 @@ import {
 import { PostContent } from "@/components/post-content";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { revalidatePost } from "@/app/actions";
+import { getIdToken } from "@/lib/firebase";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -86,13 +87,13 @@ export function PostForm({ post, status }: PostFormProps) {
     },
   });
 
-  const contentValue = form.watch("content");
+  const contentValue = useWatch({ control: form.control, name: "content" });
 
   async function run(action: "publish" | "draft", save: () => Promise<string>) {
     setPendingAction(action);
     try {
       const id = await save();
-      if (action === "publish") await revalidatePost(id);
+      if (action === "publish") await revalidatePost(await getIdToken(), id);
       router.push("/admin");
       router.refresh();
     } catch (error) {

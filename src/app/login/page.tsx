@@ -9,7 +9,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -52,7 +51,7 @@ export default function LoginPage() {
   // Anyone with a Google account can authenticate, so non-admins are signed
   // straight back out rather than left in a half-logged-in state.
   const finishSignIn = async (user: User) => {
-    if (isAdminUser(user)) {
+    if (await isAdminUser(user)) {
       router.push("/admin");
       return;
     }
@@ -104,19 +103,19 @@ export default function LoginPage() {
   };
 
   return (
-    <div className=" min-h-screen w-full p-4  bg-muted/40">
+    <main className="min-h-screen w-full p-4 bg-muted/40">
       <div>
-        <Link href="/">
-          <Button>Back to Home</Button>
-        </Link>
+        <Button asChild>
+          <Link href="/">Back to Home</Link>
+        </Button>
       </div>
       <div>
         <Card className="mx-auto max-w-md">
           <CardHeader className="text-center">
             <Logo className="justify-center mb-2" />
-            <CardTitle className="font-headline text-2xl">
+            <h1 className="font-headline text-2xl font-semibold leading-none tracking-tight">
               Admin Login
-            </CardTitle>
+            </h1>
             <CardDescription>
               Enter your credentials to access the dashboard.
             </CardDescription>
@@ -137,6 +136,7 @@ export default function LoginPage() {
                         <Input
                           id="email"
                           type="email"
+                          autoComplete="username"
                           placeholder="m@example.com"
                           {...field}
                         />
@@ -152,7 +152,12 @@ export default function LoginPage() {
                     <FormItem className="grid gap-2">
                       <Label htmlFor="password">Password</Label>
                       <FormControl>
-                        <Input id="password" type="password" {...field} />
+                        <Input
+                          id="password"
+                          type="password"
+                          autoComplete="current-password"
+                          {...field}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -190,6 +195,6 @@ export default function LoginPage() {
           </CardContent>
         </Card>
       </div>
-    </div>
+    </main>
   );
 }

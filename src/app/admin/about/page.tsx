@@ -16,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { PostContent } from "@/components/post-content";
 import { getPageContent, savePageContent } from "@/lib/pages";
 import { revalidateAbout } from "@/app/actions";
+import { getIdToken } from "@/lib/firebase";
 
 export default function EditAboutPage() {
   const [content, setContent] = useState("");
@@ -36,7 +37,7 @@ export default function EditAboutPage() {
     setSaving(true);
     try {
       await savePageContent("about", content);
-      await revalidateAbout();
+      await revalidateAbout(await getIdToken());
       toast.success("About page saved.");
     } catch (error) {
       console.error(error);

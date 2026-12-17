@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { getPosts, deletePost, getDrafts, deleteDraft } from "@/lib/posts";
 import { revalidatePost } from "@/app/actions";
+import { getIdToken } from "@/lib/firebase";
 import { useEffect, useState } from "react";
 import { Post } from "@/types";
 
@@ -92,7 +93,7 @@ export default function AdminDashboardPage() {
         await deleteDraft(id);
       } else {
         await deletePost(id);
-        await revalidatePost(id);
+        await revalidatePost(await getIdToken(), id);
       }
       setPosts((prev) => prev.filter((p) => p.id !== id));
       toast.success("The post has been successfully deleted.");

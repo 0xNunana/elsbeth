@@ -5,7 +5,13 @@ import { usePathname } from "next/navigation";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { Menu } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -21,10 +27,13 @@ export function PublicHeader() {
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-14 items-center">
         <div className="mr-4 hidden md:flex">
-          <Link href="/" className="mr-6">
+          <Link href="/" className="mr-6" aria-label="Elsbeth's Quill home">
             <Logo />
           </Link>
-          <nav className="flex items-center space-x-6 text-sm font-medium">
+          <nav
+            aria-label="Main"
+            className="flex items-center space-x-6 text-sm font-medium"
+          >
             {navLinks.map((link) => (
               <Link
                 key={link.href}
@@ -35,6 +44,7 @@ export function PublicHeader() {
                     ? "text-primary"
                     : "text-muted-foreground"
                 )}
+                aria-current={pathname === link.href ? "page" : undefined}
               >
                 {link.label}
               </Link>
@@ -49,16 +59,20 @@ export function PublicHeader() {
           <Sheet>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon">
-                <Menu className="h-5 w-5" />
-                <span className="sr-only">Toggle Menu</span>
+                <Menu className="h-5 w-5" aria-hidden />
+                <span className="sr-only">Open menu</span>
               </Button>
             </SheetTrigger>
             <SheetContent side="left">
+              <SheetTitle className="sr-only">Menu</SheetTitle>
+              <SheetDescription className="sr-only">
+                Site navigation
+              </SheetDescription>
               <div className="p-4">
                 <Link href="/" className="mb-8 block">
                   <Logo />
                 </Link>
-                <div className="flex flex-col space-y-4">
+                <nav aria-label="Main" className="flex flex-col space-y-4">
                   {navLinks.map((link) => (
                     <Link
                       key={link.href}
@@ -73,7 +87,7 @@ export function PublicHeader() {
                       {link.label}
                     </Link>
                   ))}
-                </div>
+                </nav>
               </div>
             </SheetContent>
           </Sheet>

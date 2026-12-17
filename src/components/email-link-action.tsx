@@ -45,7 +45,7 @@ export function EmailLinkAction({
 
   return (
     <div className="container max-w-xl mx-auto py-20 text-center">
-      <h1 className="font-headline text-3xl font-bold mb-4">{copy.title}</h1>
+      <h1 className="mb-4 font-display text-5xl">{copy.title}</h1>
       <p className="text-muted-foreground">{copy.body}</p>
       {(state === "ready" || state === "working") && (
         <Button className="mt-8" onClick={run} disabled={state === "working"}>

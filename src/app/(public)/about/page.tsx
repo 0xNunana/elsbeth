@@ -22,23 +22,25 @@ export default async function AboutPage() {
   const content = await getPageContent("about");
 
   return (
-    <div className="container max-w-3xl mx-auto py-12 md:py-20">
-      <header className="text-center mb-12">
-        <h1 className="font-headline text-4xl md:text-5xl font-bold tracking-tighter">
-          About the Author
-        </h1>
-        <h2 className="font-headline text-2xl text-muted-foreground mt-4">
-          {authorName}
-        </h2>
-      </header>
+    <div className="container max-w-[1200px]">
+      <div className="mx-auto max-w-[680px] pb-8 pt-16 md:pt-28">
+        <header className="mb-14 flex flex-col gap-5">
+          <p className="font-ui text-xs uppercase tracking-[0.2em] text-highlight">
+            About the author
+          </p>
+          <h1 className="font-display text-6xl leading-[0.95] tracking-[-0.02em] md:text-[96px]">
+            {authorName}
+          </h1>
+        </header>
 
-      {content ? (
-        <PostContent content={content} />
-      ) : (
-        <p className="text-center text-muted-foreground">
-          More about the author is coming soon.
-        </p>
-      )}
+        {content ? (
+          <PostContent content={content} />
+        ) : (
+          <p className="text-xl italic text-muted-foreground">
+            More about the author is coming soon.
+          </p>
+        )}
+      </div>
     </div>
   );
 }

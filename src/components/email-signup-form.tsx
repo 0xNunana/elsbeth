@@ -51,14 +51,11 @@ export function EmailSignupForm() {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="w-full max-w-sm">
-        <h2 className="mb-2 font-headline text-lg font-semibold">
-          Stay Updated
-        </h2>
-        <p className="mb-4 text-sm text-muted-foreground">
-          Get notified when new content is published.
-        </p>
-        <div className="flex w-full items-start gap-2">
+      <form
+        onSubmit={form.handleSubmit(onSubmit)}
+        className="w-full max-w-[520px] text-left"
+      >
+        <div className="flex w-full flex-col items-stretch gap-2.5 sm:flex-row sm:items-start">
           <FormField
             control={form.control}
             name="email"
@@ -69,9 +66,9 @@ export function EmailSignupForm() {
                   <Input
                     type="email"
                     autoComplete="email"
-                    placeholder="Enter your email"
+                    placeholder="you@example.com"
                     {...field}
-                    className="bg-card"
+                    className="h-[52px] rounded-full px-5"
                   />
                 </FormControl>
                 <FormMessage className="mt-2" />
@@ -79,7 +76,7 @@ export function EmailSignupForm() {
             )}
           />
 
-          <Button type="submit" variant="default" disabled={isSubmitting}>
+          <Button type="submit" size="lg" className="h-[52px]" disabled={isSubmitting}>
             {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Subscribe
           </Button>

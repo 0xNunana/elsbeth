@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Badge } from "@/components/ui/badge";
+import Link from "next/link";
 import { Voting } from "@/components/voting";
 import { PostContent } from "@/components/post-content";
-import { Separator } from "@/components/ui/separator";
 import { getPost, getPosts } from "@/lib/posts";
 import { feedAlternates, authorName, siteName } from "@/lib/site";
 
@@ -39,43 +38,80 @@ export async function generateMetadata({
 
 export default async function PostPage({ params }: PostPageProps) {
   const { id } = await params;
-  const post = await getPost(id);
+  const [post, posts] = await Promise.all([getPost(id), getPosts()]);
 
   if (!post) {
     notFound();
   }
 
+  // The next-older piece, then the newest other one, so every post links on.
+  const index = posts.findIndex((p) => p.id === post.id);
+  const others = posts.filter((p) => p.id !== post.id);
+  const next = posts[index + 1] ?? others[0];
+  const also = others.find((p) => p.id !== next?.id);
+  const moreLinks = [
+    next && { label: "Next", post: next },
+    also && { label: "Also read", post: also },
+  ].filter((link) => !!link);
+
   return (
-    <article className="container max-w-3xl mx-auto py-8 md:py-16">
-      <header className="text-center mb-8">
-        <Badge variant="secondary" className="mb-4 capitalize">
-          {post.type}
-        </Badge>
-        <h1 className="font-headline text-4xl md:text-5xl font-bold tracking-tighter mb-2">
-          {post.title}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          Published on{" "}
-          {new Date(post.createdAt).toLocaleDateString("en-US", {
-            year: "numeric",
-            month: "long",
-            day: "numeric",
-          })}
+    <div className="container max-w-[1200px]">
+      <article className="mx-auto max-w-[680px] pt-16 md:pt-28">
+        <header className="mb-16 flex flex-col gap-5 md:mb-[88px]">
+          <Link
+            href="/"
+            className="self-start font-ui text-xs uppercase tracking-[0.2em] text-highlight hover:underline"
+          >
+            {post.type}
+          </Link>
+          <h1 className="font-display text-6xl leading-[0.95] tracking-[-0.02em] md:text-[120px]">
+            {post.title}
+          </h1>
+          <p className="text-xl italic leading-relaxed text-muted-foreground">
+            {post.excerpt}
+          </p>
+        </header>
+
+        <PostContent content={post.content} />
+
+        <p
+          aria-hidden
+          className="mt-10 font-display text-5xl tracking-[0.3em] text-highlight"
+        >
+          · · ·
         </p>
-      </header>
 
-      <PostContent content={post.content} className="mx-auto" />
+        <footer className="mt-14">
+          <Voting
+            postId={post.id}
+            initialLikes={post.likes}
+            initialDislikes={post.dislikes}
+          />
+        </footer>
+      </article>
 
-      <Separator className="my-12" />
-
-      <footer className="flex flex-col items-center gap-8">
-        <Voting
-          postId={post.id}
-          initialLikes={post.likes}
-          initialDislikes={post.dislikes}
-        />
-      </footer>
-    </article>
+      {moreLinks.length > 0 && (
+        <nav
+          aria-label="More writing"
+          className="mt-24 grid grid-cols-1 gap-6 md:mt-32 md:grid-cols-2"
+        >
+          {moreLinks.map(({ label, post: other }) => (
+            <Link
+              key={other.id}
+              href={`/posts/${other.id}`}
+              className="group flex flex-col gap-3 rounded border bg-card p-8 transition-colors hover:border-highlight/60 md:p-10"
+            >
+              <span className="font-ui text-xs uppercase tracking-[0.18em] text-muted-foreground">
+                {label} · {other.type}
+              </span>
+              <span className="font-display text-4xl leading-[1.05] transition-colors group-hover:text-highlight md:text-[44px]">
+                {other.title}
+              </span>
+            </Link>
+          ))}
+        </nav>
+      )}
+    </div>
   );
 }
 

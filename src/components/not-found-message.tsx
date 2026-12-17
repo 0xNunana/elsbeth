@@ -7,7 +7,7 @@ export function NotFoundMessage() {
       <p className="text-sm uppercase tracking-widest text-muted-foreground mb-2">
         404
       </p>
-      <h1 className="font-headline text-4xl font-bold mb-4">
+      <h1 className="mb-4 font-display text-5xl md:text-6xl">
         This page wandered off
       </h1>
       <p className="text-muted-foreground mb-8">

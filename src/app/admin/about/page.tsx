@@ -58,7 +58,7 @@ export default function EditAboutPage() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="font-headline text-2xl">About Page</CardTitle>
+        <CardTitle className="font-display text-3xl font-normal">About Page</CardTitle>
         <CardDescription>
           The bio shown on the public About page. Supports Markdown.
         </CardDescription>

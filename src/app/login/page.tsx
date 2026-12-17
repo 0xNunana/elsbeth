@@ -113,7 +113,7 @@ export default function LoginPage() {
         <Card className="mx-auto max-w-md">
           <CardHeader className="text-center">
             <Logo className="justify-center mb-2" />
-            <h1 className="font-headline text-2xl font-semibold leading-none tracking-tight">
+            <h1 className="font-display text-4xl leading-none">
               Admin Login
             </h1>
             <CardDescription>

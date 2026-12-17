@@ -140,7 +140,7 @@ export function PostForm({ post, status }: PostFormProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="font-headline text-2xl">
+        <CardTitle className="font-display text-3xl font-normal">
           {isPublished ? "Edit Post" : isDraft ? "Edit Draft" : "Create New Post"}
         </CardTitle>
         <CardDescription>

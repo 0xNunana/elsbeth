@@ -15,7 +15,13 @@ export function PostContent({
   return (
     <div
       className={cn(
-        "prose prose-lg dark:prose-invert max-w-none font-body leading-relaxed text-foreground",
+        // Theme colours instead of the typography plugin's greys, so the text
+        // follows light/dark. Poems rely on generous line height.
+        "prose max-w-none font-body text-[20px] leading-[1.75] text-foreground md:text-[23px]",
+        "prose-p:text-foreground prose-li:text-foreground prose-strong:text-foreground",
+        "prose-headings:font-display prose-headings:font-normal prose-headings:text-foreground",
+        "prose-a:text-highlight prose-blockquote:border-l-border prose-blockquote:text-muted-foreground",
+        "prose-hr:border-border prose-code:text-foreground",
         className
       )}
     >

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { FirebaseError } from "firebase/app";
 import { Button } from "@/components/ui/button";
-import { ThumbsDown, ThumbsUp } from "lucide-react";
+import { Heart, HeartCrack } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { castVote, getMyVote, type Vote } from "@/lib/posts";
@@ -59,33 +59,39 @@ export function Voting({ postId, initialLikes, initialDislikes }: VotingProps) {
   };
 
   return (
-    <div className="flex items-center gap-4">
-      <p className="text-sm font-medium text-muted-foreground">
-        Did you enjoy this piece?
-      </p>
-      <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center justify-between gap-5 rounded border bg-card p-8 md:p-10">
+      <div className="flex flex-col gap-1">
+        <p className="font-display text-3xl">Did this one stay with you?</p>
+        <p className="font-ui text-[13px] text-muted-foreground">One vote per reader.</p>
+      </div>
+      <div className="flex flex-wrap gap-2.5">
         <Button
-          variant="outline"
-          size="sm"
+          size="lg"
+          variant={voted === "like" ? "default" : "outline"}
           onClick={() => handleVote("like")}
           disabled={busy}
-          className={cn(voted === "like" && "bg-accent text-accent-foreground")}
+          className={cn(voted !== "like" && "border-primary/70")}
           aria-pressed={voted === "like"}
-          aria-label={`Like (${likes})`}
+          aria-label={`Loved it (${likes})`}
+          title="Loved it"
         >
-          <ThumbsUp className="h-4 w-4 mr-2" aria-hidden />
+          <Heart className={cn(voted === "like" && "fill-current")} aria-hidden />
           {likes}
         </Button>
         <Button
+          size="lg"
           variant="outline"
-          size="sm"
           onClick={() => handleVote("dislike")}
           disabled={busy}
-          className={cn(voted === "dislike" && "bg-accent text-accent-foreground")}
+          className={cn(
+            voted === "dislike" &&
+              "border-foreground bg-foreground text-background hover:bg-foreground/90 hover:text-background"
+          )}
           aria-pressed={voted === "dislike"}
-          aria-label={`Dislike (${dislikes})`}
+          aria-label={`Not for me (${dislikes})`}
+          title="Not for me"
         >
-          <ThumbsDown className="h-4 w-4 mr-2" aria-hidden />
+          <HeartCrack aria-hidden />
           {dislikes}
         </Button>
       </div>

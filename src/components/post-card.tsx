@@ -1,15 +1,6 @@
 import Link from "next/link";
+import { Heart, HeartCrack } from "lucide-react";
 import type { Post } from "@/types";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { ThumbsDown, ThumbsUp } from "lucide-react";
 
 type PostCardProps = {
   post: Post;
@@ -17,37 +8,31 @@ type PostCardProps = {
 
 export function PostCard({ post }: PostCardProps) {
   return (
-    <Link href={`/posts/${post.id}`} className="group block">
-      <Card className="flex h-full flex-col transition-all duration-300 ease-in-out group-hover:shadow-lg group-hover:-translate-y-1">
-        <CardHeader>
-          <CardTitle className="font-headline text-2xl">{post.title}</CardTitle>
-          <CardDescription>
-            {new Date(post.createdAt).toLocaleDateString("en-US", {
-              year: "numeric",
-              month: "long",
-              day: "numeric",
-            })}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex-grow">
-          <p className="text-muted-foreground italic">{post.excerpt}</p>
-        </CardContent>
-        <CardFooter className="flex justify-between items-center">
-          <Badge variant="secondary" className="capitalize">
-            {post.type}
-          </Badge>
-          <div className="flex items-center gap-4 text-sm text-muted-foreground">
-            <div className="flex items-center gap-1">
-              <ThumbsUp className="h-4 w-4" />
-              <span>{post.likes}</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <ThumbsDown className="h-4 w-4" />
-              <span>{post.dislikes}</span>
-            </div>
-          </div>
-        </CardFooter>
-      </Card>
+    <Link
+      href={`/posts/${post.id}`}
+      className="group flex min-h-[280px] flex-col gap-[18px] rounded border bg-card p-8 transition-colors hover:border-highlight/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:p-10"
+    >
+      <span className="font-ui text-xs uppercase tracking-[0.18em] text-highlight">
+        {post.type}
+      </span>
+      <h3 className="font-display text-4xl leading-[1.05] transition-colors group-hover:text-highlight md:text-[46px]">
+        {post.title}
+      </h3>
+      <p className="flex-grow text-[19px] italic leading-relaxed text-muted-foreground">
+        {post.excerpt}
+      </p>
+      <span className="flex items-center gap-5 font-ui text-[13px] text-muted-foreground">
+        <span className="flex items-center gap-1.5">
+          <Heart className="h-4 w-4" aria-hidden />
+          {post.likes}
+          <span className="sr-only"> likes</span>
+        </span>
+        <span className="flex items-center gap-1.5">
+          <HeartCrack className="h-4 w-4" aria-hidden />
+          {post.dislikes}
+          <span className="sr-only"> dislikes</span>
+        </span>
+      </span>
     </Link>
   );
 }

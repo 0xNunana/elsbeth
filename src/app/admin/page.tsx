@@ -126,7 +126,7 @@ export default function AdminDashboardPage() {
       </div>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="font-headline text-2xl md:text-3xl font-bold">
+          <h1 className="font-display text-4xl md:text-5xl">
             Dashboard
           </h1>
           <p className="text-muted-foreground">Manage your creative works.</p>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useRouter } from "next/navigation";
@@ -33,7 +33,17 @@ import {
 } from "@/components/ui/card";
 import type { Post } from "@/types";
 
-import { createPost, updatePost } from "@/lib/posts";
+import {
+  createDraft,
+  createPost,
+  publishDraft,
+  updateDraft,
+  updatePost,
+} from "@/lib/posts";
+import { PostContent } from "@/components/post-content";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { revalidatePost } from "@/app/actions";
+import { getIdToken } from "@/lib/firebase";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -54,13 +64,20 @@ const formSchema = z.object({
 
 type PostFormProps = {
   post?: Post;
+  status?: "draft" | "published";
 };
 
-export function PostForm({ post }: PostFormProps) {
-  const router = useRouter();
+type FormValues = z.infer<typeof formSchema>;
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const form = useForm<z.infer<typeof formSchema>>({
+export function PostForm({ post, status }: PostFormProps) {
+  const router = useRouter();
+  const isDraft = status === "draft";
+  const isPublished = !!post && !isDraft;
+
+  const [pendingAction, setPendingAction] = useState<
+    "publish" | "draft" | null
+  >(null);
+  const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       title: post?.title || "",
@@ -70,51 +87,73 @@ export function PostForm({ post }: PostFormProps) {
     },
   });
 
-  const contentValue = form.watch("content");
-  const typeValue = form.watch("type");
+  const contentValue = useWatch({ control: form.control, name: "content" });
 
-  async function onSubmit(values: z.infer<typeof formSchema>) {
-    setIsSubmitting(true);
+  async function run(action: "publish" | "draft", save: () => Promise<string>) {
+    setPendingAction(action);
     try {
-      if (post) {
-        await updatePost(post.id, values);
-        toast.success("Post updated!");
-      } else {
-        await createPost(values);
-        toast.success("Post created!");
-      }
+      const id = await save();
+      if (action === "publish") await revalidatePost(await getIdToken(), id);
       router.push("/admin");
-      router.refresh(); // To invalidate client cache and refetch from server
+      router.refresh();
     } catch (error) {
       console.error(error);
       toast.error("Something went wrong. Please try again.");
     } finally {
-      setIsSubmitting(false);
+      setPendingAction(null);
     }
   }
 
-  const handleSelectTitle = (title: string) => {
-    form.setValue("title", title, { shouldValidate: true });
-    if (document.activeElement instanceof HTMLElement) {
-      document.activeElement.blur();
-    }
+  const onPublish = (values: FormValues) =>
+    run("publish", async () => {
+      if (isPublished) {
+        await updatePost(post.id, values);
+        toast.success("Post updated!");
+        return post.id;
+      }
+      if (post) {
+        await publishDraft(post.id, values);
+        toast.success("Draft published!");
+        return post.id;
+      }
+      const id = await createPost(values);
+      toast.success("Post published!");
+      return id;
+    });
+
+  // Drafts can be incomplete, so only the title is required to save one.
+  const onSaveDraft = async () => {
+    if (!(await form.trigger("title"))) return;
+    const values = form.getValues();
+    await run("draft", async () => {
+      if (post) {
+        await updateDraft(post.id, values);
+        toast.success("Draft saved.");
+        return post.id;
+      }
+      const id = await createDraft(values);
+      toast.success("Draft saved.");
+      return id;
+    });
   };
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="font-headline text-2xl">
-          {post ? "Edit Post" : "Create New Post"}
+        <CardTitle className="font-display text-3xl font-normal">
+          {isPublished ? "Edit Post" : isDraft ? "Edit Draft" : "Create New Post"}
         </CardTitle>
         <CardDescription>
-          {post
+          {isPublished
             ? "Make changes to your existing post."
+            : isDraft
+            ? "Keep working on this draft, or publish it when it's ready."
             : "Draft a new poem, story, or blog entry."}
         </CardDescription>
       </CardHeader>
       <CardContent>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+          <form onSubmit={form.handleSubmit(onPublish)} className="space-y-8">
             <FormField
               control={form.control}
               name="title"
@@ -154,13 +193,37 @@ export function PostForm({ post }: PostFormProps) {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Content</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="The sun, a painter with a gentle hand..."
-                      {...field}
-                      rows={15}
-                    />
-                  </FormControl>
+                  <Tabs defaultValue="write">
+                    <TabsList>
+                      <TabsTrigger value="write">Write</TabsTrigger>
+                      <TabsTrigger value="preview">Preview</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="write">
+                      <FormControl>
+                        <Textarea
+                          placeholder="The sun, a painter with a gentle hand..."
+                          {...field}
+                          rows={15}
+                        />
+                      </FormControl>
+                    </TabsContent>
+                    <TabsContent
+                      value="preview"
+                      className="min-h-[20rem] rounded-md border p-4"
+                    >
+                      {contentValue.trim() ? (
+                        <PostContent content={contentValue} />
+                      ) : (
+                        <p className="text-sm text-muted-foreground">
+                          Nothing to preview yet.
+                        </p>
+                      )}
+                    </TabsContent>
+                  </Tabs>
+                  <FormDescription>
+                    Supports Markdown: *italic*, **bold**, # headings, &gt;
+                    quotes, and links. Line breaks are kept as written.
+                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -190,13 +253,26 @@ export function PostForm({ post }: PostFormProps) {
                 </FormItem>
               )}
             />
-            <div className="flex justify-between items-center">
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="submit" disabled={pendingAction !== null}>
+                {pendingAction === "publish" && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 )}
-                {post ? "Update Post" : "Create Post"}
+                {isPublished ? "Update Post" : "Publish"}
               </Button>
+              {!isPublished && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={onSaveDraft}
+                  disabled={pendingAction !== null}
+                >
+                  {pendingAction === "draft" && (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  )}
+                  Save Draft
+                </Button>
+              )}
             </div>
           </form>
         </Form>

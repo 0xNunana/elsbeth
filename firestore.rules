@@ -1,0 +1,105 @@
+rules_version = '2';
+
+// The app writes to Firestore directly from the browser, so these rules are
+// the only thing protecting the data. Deploy with:
+//   firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Admins carry an `admin: true` custom claim, set with
+    // functions/scripts/set-admin.mjs. Anyone else who signs in (Google
+    // accounts, anonymous voters) is not an admin.
+    function isAdmin() {
+      return request.auth != null && request.auth.token.admin == true;
+    }
+
+    // Defense in depth for admin writes: a published post always has this shape.
+    function isValidPost(data) {
+      return data.title is string && data.title.size() <= 300
+        && data.excerpt is string && data.excerpt.size() <= 500
+        && data.content is string
+        && data.type in ['poem', 'story', 'blog']
+        && data.likes is int && data.dislikes is int;
+    }
+
+    // --- Voting -------------------------------------------------------------
+    // Each signed-in visitor (anonymous auth is fine) has at most one vote doc
+    // per post, at posts/{postId}/votes/{uid}. The post's counters may only
+    // change in the same write as that doc, and by exactly what it changed.
+
+    function votePath(postId) {
+      return /databases/$(database)/documents/posts/$(postId)/votes/$(request.auth.uid);
+    }
+
+    function voteBefore(postId) {
+      return exists(votePath(postId)) ? get(votePath(postId)).data.value : 'none';
+    }
+
+    function voteAfter(postId) {
+      return existsAfter(votePath(postId)) ? getAfter(votePath(postId)).data.value : 'none';
+    }
+
+    function tally(vote, kind) {
+      return vote == kind ? 1 : 0;
+    }
+
+    function countersMatchVote(postId) {
+      let postPath = /databases/$(database)/documents/posts/$(postId);
+      let before = get(postPath).data;
+      let after = getAfter(postPath).data;
+      let vb = voteBefore(postId);
+      let va = voteAfter(postId);
+      return after.likes - before.likes == tally(va, 'like') - tally(vb, 'like')
+        && after.dislikes - before.dislikes == tally(va, 'dislike') - tally(vb, 'dislike');
+    }
+
+    match /posts/{postId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidPost(request.resource.data);
+      allow delete: if isAdmin();
+      allow update: if (isAdmin() && isValidPost(request.resource.data))
+        || (request.auth != null
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['likes', 'dislikes'])
+            && request.resource.data.likes is int
+            && request.resource.data.dislikes is int
+            && request.resource.data.likes >= 0
+            && request.resource.data.dislikes >= 0
+            && countersMatchVote(postId));
+
+      match /votes/{uid} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+        allow create, update: if request.auth != null && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['value'])
+          && request.resource.data.value in ['like', 'dislike']
+          && countersMatchVote(postId);
+        allow delete: if request.auth != null && request.auth.uid == uid
+          && countersMatchVote(postId);
+      }
+    }
+
+    match /pages/{slug} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /drafts/{draftId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Subscribers start unconfirmed; a Cloud Function emails a confirmation
+    // link and only confirmed addresses get new-post emails (double opt-in).
+    match /notifications/{notificationId} {
+      allow create: if request.resource.data.keys().hasOnly(['email', 'createdAt', 'confirmed'])
+        && request.resource.data.keys().hasAll(['email', 'createdAt', 'confirmed'])
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
+        && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        // Lowercase only, so the dedupe and unsubscribe functions match every copy.
+        && request.resource.data.email == request.resource.data.email.lower()
+        && request.resource.data.confirmed == false
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}

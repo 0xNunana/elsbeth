@@ -25,7 +25,9 @@ import {
   HomeIcon,
   LogOut,
 } from "lucide-react";
-import { getPosts, deletePost } from "@/lib/posts";
+import { getPosts, deletePost, getDrafts, deleteDraft } from "@/lib/posts";
+import { revalidatePost } from "@/app/actions";
+import { getIdToken } from "@/lib/firebase";
 import { useEffect, useState } from "react";
 import { Post } from "@/types";
 
@@ -44,8 +46,10 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
 
+type Row = Post & { status: "draft" | "published" };
+
 export default function AdminDashboardPage() {
-  const [posts, setPosts] = useState<Post[]>([]);
+  const [posts, setPosts] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const { user, signOut: firebaseSignOut } = useAuth();
@@ -63,18 +67,35 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     async function fetchPosts() {
       setLoading(true);
-      const fetchedPosts = await getPosts();
-      setPosts(fetchedPosts);
-      setLoading(false);
+      try {
+        const [drafts, published] = await Promise.all([
+          getDrafts(),
+          getPosts(),
+        ]);
+        setPosts([
+          ...drafts.map((p) => ({ ...p, status: "draft" as const })),
+          ...published.map((p) => ({ ...p, status: "published" as const })),
+        ]);
+      } catch (error) {
+        console.error(error);
+        toast.error("Failed to load posts.");
+      } finally {
+        setLoading(false);
+      }
     }
     fetchPosts();
   }, []);
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async ({ id, status }: Row) => {
     setDeletingId(id);
     try {
-      await deletePost(id);
-      setPosts(posts.filter((p) => p.id !== id));
+      if (status === "draft") {
+        await deleteDraft(id);
+      } else {
+        await deletePost(id);
+        await revalidatePost(await getIdToken(), id);
+      }
+      setPosts((prev) => prev.filter((p) => p.id !== id));
       toast.success("The post has been successfully deleted.");
     } catch (error) {
       toast.error("Failed to delete the post.");
@@ -105,7 +126,7 @@ export default function AdminDashboardPage() {
       </div>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="font-headline text-2xl md:text-3xl font-bold">
+          <h1 className="font-display text-4xl md:text-5xl">
             Dashboard
           </h1>
           <p className="text-muted-foreground">Manage your creative works.</p>
@@ -120,7 +141,7 @@ export default function AdminDashboardPage() {
       <Card>
         <CardHeader>
           <CardTitle>Your Posts</CardTitle>
-          <CardDescription>A list of all your published works.</CardDescription>
+          <CardDescription>Your drafts and published works.</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
@@ -129,15 +150,32 @@ export default function AdminDashboardPage() {
                 <TableHead>Title</TableHead>
                 <TableHead className="hidden md:table-cell">Type</TableHead>
                 <TableHead className="hidden md:table-cell">
-                  Published
+                  Date
                 </TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
+              {posts.length === 0 && (
+                <TableRow>
+                  <TableCell
+                    colSpan={4}
+                    className="text-center text-muted-foreground"
+                  >
+                    No posts yet.
+                  </TableCell>
+                </TableRow>
+              )}
               {posts.map((post) => (
                 <TableRow key={post.id}>
-                  <TableCell className="font-medium">{post.title}</TableCell>
+                  <TableCell className="font-medium">
+                    {post.title}
+                    {post.status === "draft" && (
+                      <Badge variant="secondary" className="ml-2">
+                        Draft
+                      </Badge>
+                    )}
+                  </TableCell>
                   <TableCell className="hidden md:table-cell">
                     <Badge variant="outline" className="capitalize">
                       {post.type}
@@ -183,7 +221,7 @@ export default function AdminDashboardPage() {
                           <AlertDialogFooter>
                             <AlertDialogCancel>Cancel</AlertDialogCancel>
                             <AlertDialogAction
-                              onClick={() => handleDelete(post.id)}
+                              onClick={() => handleDelete(post)}
                             >
                               Delete
                             </AlertDialogAction>

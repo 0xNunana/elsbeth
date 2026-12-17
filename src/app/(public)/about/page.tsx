@@ -1,23 +1,45 @@
-import Image from "next/image";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
+import type { Metadata } from "next";
+import { PostContent } from "@/components/post-content";
+import { getPageContent } from "@/lib/pages";
+import { feedAlternates, authorName, siteName } from "@/lib/site";
+
+export const revalidate = 60;
+
+export const metadata: Metadata = {
+  title: "About",
+  description: `About ${authorName}, the writer behind ${siteName}.`,
+  alternates: { ...feedAlternates, canonical: "/about" },
+  openGraph: {
+    type: "profile",
+    siteName,
+    title: `About ${authorName}`,
+    description: `About ${authorName}, the writer behind ${siteName}.`,
+    url: "/about",
+  },
+};
 
 export default async function AboutPage() {
-  return (
-    <div className="container max-w-4xl mx-auto py-12 md:py-20">
-      <header className="text-center mb-12">
-        <h1 className="font-headline text-4xl md:text-5xl font-bold tracking-tighter">
-          About the Author
-        </h1>
-      </header>
+  const content = await getPageContent("about");
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12 items-start">
-        <div className="md:col-span-1"></div>
-        <div className="md:col-span-2">
-          <h2 className="font-headline text-3xl font-bold mb-4">
-            Dagna Corona Holdbrook
-          </h2>
-          <div className="prose prose-lg dark:prose-invert max-w-none font-body leading-relaxed text-foreground"></div>
-        </div>
+  return (
+    <div className="container max-w-[1200px]">
+      <div className="mx-auto max-w-[680px] pb-8 pt-16 md:pt-28">
+        <header className="mb-14 flex flex-col gap-5">
+          <p className="font-ui text-xs uppercase tracking-[0.2em] text-highlight">
+            About the author
+          </p>
+          <h1 className="font-display text-6xl leading-[0.95] tracking-[-0.02em] md:text-[96px]">
+            {authorName}
+          </h1>
+        </header>
+
+        {content ? (
+          <PostContent content={content} />
+        ) : (
+          <p className="text-xl italic text-muted-foreground">
+            More about the author is coming soon.
+          </p>
+        )}
       </div>
     </div>
   );

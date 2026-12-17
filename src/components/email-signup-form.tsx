@@ -10,6 +10,7 @@ import {
   FormControl,
   FormField,
   FormItem,
+  FormLabel,
   FormMessage,
 } from "@/components/ui/form";
 import { toast } from "sonner";
@@ -19,7 +20,11 @@ import { useState } from "react";
 import { Loader2 } from "lucide-react";
 
 const formSchema = z.object({
-  email: z.string().email({ message: "Please enter a valid email address." }),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email({ message: "Please enter a valid email address." }),
 });
 
 export function EmailSignupForm() {
@@ -35,7 +40,7 @@ export function EmailSignupForm() {
     setIsSubmitting(true);
     try {
       await createNotification(values);
-      toast.success("Subscription successful!");
+      toast.success("Almost done! Check your inbox for a link to confirm.");
       form.reset();
     } catch (error) {
       toast.error("Subscription failed. Please try again.");
@@ -46,33 +51,32 @@ export function EmailSignupForm() {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="w-full max-w-sm">
-        <h3 className="mb-2 font-headline text-lg font-semibold">
-          Stay Updated
-        </h3>
-        <p className="mb-4 text-sm text-muted-foreground">
-          Get notified when new content is published.
-        </p>
-        <div className="flex w-full items-start gap-2">
+      <form
+        onSubmit={form.handleSubmit(onSubmit)}
+        className="w-full max-w-[520px] text-left"
+      >
+        <div className="flex w-full flex-col items-stretch gap-2.5 sm:flex-row sm:items-start">
           <FormField
             control={form.control}
             name="email"
             render={({ field }) => (
-              <FormItem className="flex-1">
+              <FormItem className="flex-1 space-y-0">
+                <FormLabel className="sr-only">Email address</FormLabel>
                 <FormControl>
                   <Input
                     type="email"
-                    placeholder="Enter your email"
+                    autoComplete="email"
+                    placeholder="you@example.com"
                     {...field}
-                    className="bg-card"
+                    className="h-[52px] rounded-full px-5"
                   />
                 </FormControl>
-                <FormMessage />
+                <FormMessage className="mt-2" />
               </FormItem>
             )}
           />
 
-          <Button type="submit" variant="default" disabled={isSubmitting}>
+          <Button type="submit" size="lg" className="h-[52px]" disabled={isSubmitting}>
             {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Subscribe
           </Button>

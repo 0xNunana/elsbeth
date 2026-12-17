@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Home, PlusCircle, LogOut, ArrowLeft } from "lucide-react";
+import { Home, PlusCircle, LogOut, ArrowLeft, User } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -21,11 +21,11 @@ import {
 import { Logo } from "../logo";
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "sonner";
-import { Arrow } from "@radix-ui/react-tooltip";
 
 const menuItems = [
   { href: "/admin", label: "Dashboard", icon: Home },
   { href: "/admin/create", label: "New Post", icon: PlusCircle },
+  { href: "/admin/about", label: "About Page", icon: User },
 ];
 
 export function AdminSidebar() {

@@ -1,5 +1,7 @@
 "use client";
-import { useAuth } from "@/hooks/use-auth";
+import { isAdminUser, useAuth } from "@/hooks/use-auth";
+import type { User } from "firebase/auth";
+import { FirebaseError } from "firebase/app";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
@@ -7,10 +9,10 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 import { Logo } from "@/components/logo";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -23,7 +25,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import Link from "next/link";
@@ -36,10 +38,49 @@ const formSchema = z.object({
 });
 
 export default function LoginPage() {
-  const { signIn } = useAuth();
+  const { isAdmin, signIn, signInWithGoogle, signOut } = useAuth();
   const router = useRouter();
 
+  useEffect(() => {
+    if (isAdmin) router.replace("/admin");
+  }, [isAdmin, router]);
+
   const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+
+  // Anyone with a Google account can authenticate, so non-admins are signed
+  // straight back out rather than left in a half-logged-in state.
+  const finishSignIn = async (user: User) => {
+    if (await isAdminUser(user)) {
+      router.push("/admin");
+      return;
+    }
+    await signOut();
+    toast.error("This account doesn't have admin access.");
+  };
+
+  const onGoogleSignIn = async () => {
+    setIsGoogleLoading(true);
+    try {
+      await finishSignIn(await signInWithGoogle());
+    } catch (error) {
+      if (
+        error instanceof FirebaseError &&
+        error.code === "auth/popup-closed-by-user"
+      ) {
+        return;
+      }
+      console.error(error);
+      toast.error(
+        error instanceof FirebaseError &&
+          error.code === "auth/account-exists-with-different-credential"
+          ? "This email already uses password sign-in. Log in with your password instead."
+          : "Google sign-in failed. Please try again."
+      );
+    } finally {
+      setIsGoogleLoading(false);
+    }
+  };
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -52,8 +93,7 @@ export default function LoginPage() {
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     setIsLoading(true);
     try {
-      await signIn(values.email, values.password);
-      router.push("/admin");
+      await finishSignIn(await signIn(values.email, values.password));
     } catch (error) {
       console.error(error);
       toast.error("Invalid email or password. Please try again.");
@@ -63,19 +103,19 @@ export default function LoginPage() {
   };
 
   return (
-    <div className=" min-h-screen w-full p-4  bg-muted/40">
+    <main className="min-h-screen w-full p-4 bg-muted/40">
       <div>
-        <Link href="/">
-          <Button>Back to Home</Button>
-        </Link>
+        <Button asChild>
+          <Link href="/">Back to Home</Link>
+        </Button>
       </div>
       <div>
         <Card className="mx-auto max-w-md">
           <CardHeader className="text-center">
             <Logo className="justify-center mb-2" />
-            <CardTitle className="font-headline text-2xl">
+            <h1 className="font-display text-4xl leading-none">
               Admin Login
-            </CardTitle>
+            </h1>
             <CardDescription>
               Enter your credentials to access the dashboard.
             </CardDescription>
@@ -96,6 +136,7 @@ export default function LoginPage() {
                         <Input
                           id="email"
                           type="email"
+                          autoComplete="username"
                           placeholder="m@example.com"
                           {...field}
                         />
@@ -111,13 +152,22 @@ export default function LoginPage() {
                     <FormItem className="grid gap-2">
                       <Label htmlFor="password">Password</Label>
                       <FormControl>
-                        <Input id="password" type="password" {...field} />
+                        <Input
+                          id="password"
+                          type="password"
+                          autoComplete="current-password"
+                          {...field}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-                <Button type="submit" className="w-full" disabled={isLoading}>
+                <Button
+                  type="submit"
+                  className="w-full"
+                  disabled={isLoading || isGoogleLoading}
+                >
                   {isLoading && (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   )}
@@ -125,9 +175,26 @@ export default function LoginPage() {
                 </Button>
               </form>
             </Form>
+            <div className="my-4 flex items-center gap-2 text-xs uppercase text-muted-foreground">
+              <Separator className="flex-1" />
+              or
+              <Separator className="flex-1" />
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={onGoogleSignIn}
+              disabled={isLoading || isGoogleLoading}
+            >
+              {isGoogleLoading && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
+              Continue with Google
+            </Button>
           </CardContent>
         </Card>
       </div>
-    </div>
+    </main>
   );
 }

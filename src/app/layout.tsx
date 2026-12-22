@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 import { AuthProvider } from "@/hooks/use-auth";
 import { ThemeProvider } from "@/components/theme-provider";
+import { SiteAnalytics } from "@/components/site-analytics";
 import { feedAlternates, siteDescription, siteName, siteUrl } from "@/lib/site";
 
 // Self-hosted at build time: no request to Google Fonts from readers' browsers,
@@ -66,6 +67,7 @@ export default function RootLayout({
           <AuthProvider>{children}</AuthProvider>
           <Toaster />
         </ThemeProvider>
+        <SiteAnalytics />
       </body>
     </html>
   );

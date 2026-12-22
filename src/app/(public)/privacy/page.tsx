@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   alternates: { ...feedAlternates, canonical: "/privacy" },
 };
 
-const updated = "17 December 2026";
+const updated = "22 December 2026";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -47,8 +47,19 @@ export default function PrivacyPage() {
 
         <Section title="Reading">
           <p>
-            You don&apos;t need an account to read anything here. The site uses
-            no analytics, no advertising and no tracking cookies.
+            You don&apos;t need an account to read anything here. The site has
+            no advertising and sets no tracking cookies.
+          </p>
+          <p>
+            To see which pieces are being read, the site counts visits with{" "}
+            <a href="https://vercel.com/docs/analytics/privacy-policy">
+              Vercel Web Analytics
+            </a>
+            . It uses no cookies and doesn&apos;t identify you: it records the
+            page you viewed, the site that sent you here, and your country,
+            browser and type of device, and those are only ever shown as totals.
+            The admin and sign-in pages, and links from our emails, are never
+            counted.
           </p>
           <p>
             If you switch between the light and dark theme, your choice is saved
@@ -107,7 +118,7 @@ export default function PrivacyPage() {
           <ul>
             <li>
               <a href="https://vercel.com/legal/privacy-policy">Vercel</a>{" "}
-              hosts the website and its images.
+              hosts the website and its images, and counts visits.
             </li>
             <li>
               <a href="https://firebase.google.com/support/privacy">

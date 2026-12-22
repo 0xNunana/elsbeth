@@ -13,7 +13,9 @@ const recaptcha = appCheck ? " https://www.google.com https://www.gstatic.com" :
 // hijacking and form/exfiltration targets.
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' https://apis.google.com${recaptcha}${isDev ? " 'unsafe-eval'" : ""}`,
+  // Vercel Analytics loads from this site (/_vercel/insights) in production;
+  // only its debug script, used in development, comes from elsewhere.
+  `script-src 'self' 'unsafe-inline' https://apis.google.com${recaptcha}${isDev ? " 'unsafe-eval' https://va.vercel-scripts.com" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   // Cover images: pages load them through /_next/image ('self'); the Blob host
   // is for the editor's preview and any direct use.

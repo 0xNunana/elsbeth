@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Voting } from "@/components/voting";
 import { PostContent } from "@/components/post-content";
+import { ShareButton } from "@/components/share-button";
 import { getPost, getPosts } from "@/lib/posts";
 import { feedAlternates, authorName, siteName } from "@/lib/site";
 
@@ -44,6 +45,8 @@ export default async function PostPage({ params }: PostPageProps) {
     notFound();
   }
 
+  const shareText = `${post.title}, a ${post.type} by ${authorName}`;
+
   // The next-older piece, then the newest other one, so every post links on.
   const index = posts.findIndex((p) => p.id === post.id);
   const others = posts.filter((p) => p.id !== post.id);
@@ -70,6 +73,12 @@ export default async function PostPage({ params }: PostPageProps) {
           <p className="text-xl italic leading-relaxed text-muted-foreground">
             {post.excerpt}
           </p>
+          <ShareButton
+            path={`/posts/${post.id}`}
+            title={post.title}
+            text={shareText}
+            className="mt-2"
+          />
         </header>
 
         <PostContent content={post.content} />
@@ -81,12 +90,16 @@ export default async function PostPage({ params }: PostPageProps) {
           · · ·
         </p>
 
-        <footer className="mt-14">
+        <footer className="mt-14 flex flex-col gap-6">
           <Voting
             postId={post.id}
             initialLikes={post.likes}
             initialDislikes={post.dislikes}
           />
+          <div className="flex flex-wrap items-center justify-between gap-5 rounded border bg-card p-8 md:p-10">
+            <p className="font-display text-3xl">Know someone who&apos;d love this?</p>
+            <ShareButton path={`/posts/${post.id}`} title={post.title} text={shareText} />
+          </div>
         </footer>
       </article>
 

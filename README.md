@@ -22,6 +22,8 @@ A small Next.js 16 (App Router) site for publishing poems, stories, and blog pos
    NEXT_PUBLIC_SITE_URL=     # e.g. https://example.com, used for sitemap, RSS, canonical and share links
    NEXT_PUBLIC_RECAPTCHA_SITE_KEY=   # optional: turns on App Check (see Security below)
    NEXT_PUBLIC_SUBSCRIPTIONS_ENABLED=   # "true" shows the subscribe form; only once the email functions are deployed
+   NEXT_PUBLIC_CONTACT_EMAIL=           # address for data requests, shown on /privacy
+   NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION=   # Search Console HTML-tag token (Google OAuth branding)
    ```
 
 3. Enable the **Email/Password**, **Google** and **Anonymous** providers in Firebase (Authentication → Sign-in method). Anonymous sign-in is what lets each reader vote once.
@@ -36,6 +38,15 @@ A small Next.js 16 (App Router) site for publishing poems, stories, and blog pos
    Sign out and back in afterwards so your token picks up the claim. Use `--remove` to revoke.
 5. Deploy the rules: `firebase deploy --only firestore:rules --project <projectId>`
 6. Run `npm run dev` and open <http://localhost:3000>.
+
+## Cover images (Vercel Blob)
+
+Posts can have an optional cover image, shown on the post, its card and its share preview. Images go straight from the editor to [Vercel Blob](https://vercel.com/docs/vercel-blob); `/api/images` only hands out short-lived upload tokens, and deletes images, for signed-in admins.
+
+1. In Vercel: Storage › Create › Blob, then connect the store to this project. That adds `BLOB_READ_WRITE_TOKEN` to its environment variables.
+2. For local development, copy `BLOB_READ_WRITE_TOKEN` into `.env.local` (or run `vercel env pull .env.local`, which rewrites the file).
+
+The editor resizes each image to at most 2000px and re-encodes it as JPEG in the browser, which also strips metadata such as GPS location. Covers need alt text before a post can be published. Replacing a cover, or deleting its post, deletes the old file; an image uploaded and then abandoned without saving stays in the store.
 
 ## New-post emails (Cloud Functions)
 
@@ -79,7 +90,7 @@ Order matters, because the new rules and the new client expect each other:
 
 ## Data model
 
-`posts/{id}`: `title`, `excerpt`, `content`, `type` (`poem` | `story` | `blog`), `createdAt` (server timestamp), `likes`, `dislikes`
+`posts/{id}`: `title`, `excerpt`, `content`, `type` (`poem` | `story` | `blog`), `createdAt` (server timestamp), `likes`, `dislikes`, `cover` (optional: `url`, `pathname`, `alt`, `width`, `height`)
 
 `posts/{id}/votes/{uid}`: `value` (`like` | `dislike`), one per voter, readable only by that voter
 

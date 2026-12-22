@@ -1,3 +1,13 @@
+// An image stored in Vercel Blob, shown at the top of a post, on its card
+// and in share previews.
+export type Cover = {
+  url: string;
+  pathname: string;
+  alt: string;
+  width: number;
+  height: number;
+};
+
 export type Post = {
   id: string;
   title: string;
@@ -7,6 +17,7 @@ export type Post = {
   createdAt: string;
   likes: number;
   dislikes: number;
+  cover: Cover | null;
 };
 
 export type User = {

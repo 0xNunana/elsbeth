@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { EmailSignupForm } from "@/components/email-signup-form";
 import { subscriptionsEnabled } from "@/lib/site";
 
@@ -28,9 +29,14 @@ export function PublicFooter() {
       <div className="container max-w-[1200px]">
         <div className="flex flex-wrap justify-between gap-4 border-t pb-12 pt-7 font-ui text-[13px] text-muted-foreground">
           <span>&copy; {new Date().getFullYear()} Elsbeth&apos;s Quill</span>
-          <a href="/feed.xml" className="hover:text-highlight">
-            RSS feed
-          </a>
+          <div className="flex gap-6">
+            <Link href="/privacy" className="hover:text-highlight">
+              Privacy
+            </Link>
+            <a href="/feed.xml" className="hover:text-highlight">
+              RSS feed
+            </a>
+          </div>
         </div>
       </div>
     </footer>

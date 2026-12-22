@@ -54,8 +54,9 @@
     --accent: 213 11% 16%;
     --accent-foreground: 39 30% 90%;
     --highlight: 38 70% 62%;
-    --destructive: 0 62% 45%;
-    --destructive-foreground: 0 0% 98%;
+    /* Bright enough to read as text on the dark ground; buttons use dark text on it. */
+    --destructive: 0 72% 62%;
+    --destructive-foreground: 210 11% 8%;
     --border: 216 11% 18%;
     --input: 215 9% 25%;
     --ring: 38 70% 62%;

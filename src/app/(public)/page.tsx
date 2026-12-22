@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import { PostList } from "@/components/post-list";
 import { Button } from "@/components/ui/button";
@@ -65,7 +66,19 @@ export default async function HomePage() {
               </Link>
             </Button>
           </div>
-          {preview && (
+          {latest.cover ? (
+            <div className="min-w-0 flex-[1_1_420px] self-center">
+              <Image
+                src={latest.cover.url}
+                alt={latest.cover.alt}
+                width={latest.cover.width}
+                height={latest.cover.height}
+                sizes="(min-width: 1024px) 520px, 100vw"
+                preload
+                className="aspect-[4/3] w-full rounded border object-cover"
+              />
+            </div>
+          ) : preview && (
             <blockquote className="min-w-0 flex-[1_1_420px] self-center whitespace-pre-line border-l pl-6 font-display text-[28px] italic leading-snug md:pl-10 md:text-[34px]">
               {preview}
             </blockquote>

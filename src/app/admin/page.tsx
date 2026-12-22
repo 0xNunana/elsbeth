@@ -28,6 +28,7 @@ import {
 import { getPosts, deletePost, getDrafts, deleteDraft } from "@/lib/posts";
 import { revalidatePost } from "@/app/actions";
 import { getIdToken } from "@/lib/firebase";
+import { deleteImage } from "@/lib/images";
 import { useEffect, useState } from "react";
 import { Post } from "@/types";
 
@@ -86,7 +87,7 @@ export default function AdminDashboardPage() {
     fetchPosts();
   }, []);
 
-  const handleDelete = async ({ id, status }: Row) => {
+  const handleDelete = async ({ id, status, cover }: Row) => {
     setDeletingId(id);
     try {
       if (status === "draft") {
@@ -95,6 +96,7 @@ export default function AdminDashboardPage() {
         await deletePost(id);
         await revalidatePost(await getIdToken(), id);
       }
+      if (cover) void deleteImage(cover.url);
       setPosts((prev) => prev.filter((p) => p.id !== id));
       toast.success("The post has been successfully deleted.");
     } catch (error) {

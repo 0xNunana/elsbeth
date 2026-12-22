@@ -13,13 +13,27 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.admin == true;
     }
 
+    // A cover image must be one of this site's uploads in Vercel Blob (the
+    // upload route only issues tokens for covers/*.jpg) and must have alt text.
+    function isValidCover(cover) {
+      return cover is map
+        && cover.keys().hasOnly(['url', 'pathname', 'alt', 'width', 'height'])
+        && cover.keys().hasAll(['url', 'pathname', 'alt', 'width', 'height'])
+        && cover.url is string
+        && cover.url.matches('^https://[a-z0-9]+[.]public[.]blob[.]vercel-storage[.]com/covers/[A-Za-z0-9_-]+[.]jpg$')
+        && cover.pathname is string && cover.pathname.size() <= 200
+        && cover.alt is string && cover.alt.size() > 0 && cover.alt.size() <= 300
+        && cover.width is int && cover.height is int;
+    }
+
     // Defense in depth for admin writes: a published post always has this shape.
     function isValidPost(data) {
       return data.title is string && data.title.size() <= 300
         && data.excerpt is string && data.excerpt.size() <= 500
         && data.content is string
         && data.type in ['poem', 'story', 'blog']
-        && data.likes is int && data.dislikes is int;
+        && data.likes is int && data.dislikes is int
+        && (data.get('cover', null) == null || isValidCover(data.cover));
     }
 
     // --- Voting -------------------------------------------------------------

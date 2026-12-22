@@ -45,7 +45,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { revalidatePost } from "@/app/actions";
 import { getIdToken } from "@/lib/firebase";
 import { Loader2 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { CoverImageField } from "@/components/admin/cover-image-field";
+import { deleteImage } from "@/lib/images";
+import type { Cover } from "@/types";
 import { toast } from "sonner";
 
 const formSchema = z.object({
@@ -89,10 +92,35 @@ export function PostForm({ post, status }: PostFormProps) {
 
   const contentValue = useWatch({ control: form.control, name: "content" });
 
+  // The cover lives outside the zod form: it's uploaded as soon as it's
+  // picked, before the post is saved.
+  const savedCoverUrl = post?.cover?.url ?? null;
+  const [cover, setCover] = useState<Cover | null>(post?.cover ?? null);
+  const [coverAltError, setCoverAltError] = useState<string>();
+  // Images uploaded in this editing session and not saved anywhere yet.
+  const unsaved = useRef(new Set<string>());
+
+  const changeCover = (next: Cover | null) => {
+    if (next && next.url !== cover?.url && next.url !== savedCoverUrl) {
+      unsaved.current.add(next.url);
+    }
+    // Replacing or removing an image that was only uploaded in this session:
+    // nothing refers to it, so delete it now.
+    if (cover && cover.url !== next?.url && unsaved.current.has(cover.url)) {
+      unsaved.current.delete(cover.url);
+      void deleteImage(cover.url);
+    }
+    if (next?.alt.trim()) setCoverAltError(undefined);
+    setCover(next);
+  };
+
   async function run(action: "publish" | "draft", save: () => Promise<string>) {
     setPendingAction(action);
     try {
       const id = await save();
+      // The saved post now points at the new cover (or none): drop the old file.
+      if (savedCoverUrl && savedCoverUrl !== cover?.url) void deleteImage(savedCoverUrl);
+      if (cover) unsaved.current.delete(cover.url);
       if (action === "publish") await revalidatePost(await getIdToken(), id);
       router.push("/admin");
       router.refresh();
@@ -104,8 +132,19 @@ export function PostForm({ post, status }: PostFormProps) {
     }
   }
 
-  const onPublish = (values: FormValues) =>
-    run("publish", async () => {
+  const coverReadyToPublish = () => {
+    if (cover && !cover.alt.trim()) {
+      setCoverAltError("Add alt text for the cover image before publishing.");
+      toast.error("Add alt text for the cover image before publishing.");
+      return false;
+    }
+    return true;
+  };
+
+  const onPublish = (formValues: FormValues) => {
+    if (!coverReadyToPublish()) return;
+    const values = { ...formValues, cover: cover && { ...cover, alt: cover.alt.trim() } };
+    return run("publish", async () => {
       if (isPublished) {
         await updatePost(post.id, values);
         toast.success("Post updated!");
@@ -120,11 +159,12 @@ export function PostForm({ post, status }: PostFormProps) {
       toast.success("Post published!");
       return id;
     });
+  };
 
   // Drafts can be incomplete, so only the title is required to save one.
   const onSaveDraft = async () => {
     if (!(await form.trigger("title"))) return;
-    const values = form.getValues();
+    const values = { ...form.getValues(), cover };
     await run("draft", async () => {
       if (post) {
         await updateDraft(post.id, values);
@@ -153,7 +193,10 @@ export function PostForm({ post, status }: PostFormProps) {
       </CardHeader>
       <CardContent>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onPublish)} className="space-y-8">
+          <form
+            onSubmit={(event) => form.handleSubmit(onPublish)(event)}
+            className="space-y-8"
+          >
             <FormField
               control={form.control}
               name="title"
@@ -166,6 +209,11 @@ export function PostForm({ post, status }: PostFormProps) {
                   <FormMessage />
                 </FormItem>
               )}
+            />
+            <CoverImageField
+              value={cover}
+              onChange={changeCover}
+              altError={coverAltError}
             />
             <FormField
               control={form.control}

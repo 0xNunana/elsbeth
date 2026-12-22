@@ -15,7 +15,9 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' https://apis.google.com${recaptcha}${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://lh3.googleusercontent.com",
+  // Cover images: pages load them through /_next/image ('self'); the Blob host
+  // is for the editor's preview and any direct use.
+  "img-src 'self' data: blob: https://lh3.googleusercontent.com https://*.public.blob.vercel-storage.com",
   "font-src 'self' data:",
   [
     "connect-src 'self'",
@@ -26,6 +28,8 @@ const csp = [
     "https://apis.google.com",
     "https://*.cloudfunctions.net",
     "https://firebaseinstallations.googleapis.com",
+    // Cover uploads go straight from the admin's browser to Vercel Blob.
+    "https://vercel.com",
     appCheck ? "https://content-firebaseappcheck.googleapis.com https://www.google.com" : "",
     isDev ? "ws://localhost:*" : "",
   ]
@@ -54,6 +58,19 @@ const noIndex = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  images: {
+    // Only this site's cover uploads, no query strings. Uploads are JPEGs of
+    // at most 5 MB, so refuse anything bigger.
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "*.public.blob.vercel-storage.com",
+        pathname: "/covers/**",
+        search: "",
+      },
+    ],
+    maximumResponseBody: 6_000_000,
+  },
   // A stray lockfile in the home directory otherwise makes Next guess the wrong root.
   outputFileTracingRoot: fileURLToPath(new URL(".", import.meta.url)),
   async headers() {

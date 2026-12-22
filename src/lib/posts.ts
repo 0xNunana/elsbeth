@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { db } from "@/lib/firebase";
-import type { Post } from "@/types";
+import type { Cover, Post } from "@/types";
 import {
   collection,
   getDocs,
@@ -24,7 +24,19 @@ const postsCollection = collection(db, "posts");
 // on posts never need to filter drafts out.
 const draftsCollection = collection(db, "drafts");
 
-export type PostInput = Pick<Post, "title" | "content" | "excerpt" | "type">;
+export type PostInput = Pick<Post, "title" | "content" | "excerpt" | "type" | "cover">;
+
+function coverFromData(value: unknown): Cover | null {
+  const c = value as Partial<Cover> | null | undefined;
+  if (!c || typeof c.url !== "string") return null;
+  return {
+    url: c.url,
+    pathname: String(c.pathname ?? ""),
+    alt: String(c.alt ?? ""),
+    width: Number(c.width) || 1200,
+    height: Number(c.height) || 800,
+  };
+}
 
 function postFromDoc(doc: DocumentSnapshot): Post {
   const data = doc.data() ?? {};
@@ -39,6 +51,7 @@ function postFromDoc(doc: DocumentSnapshot): Post {
     createdAt: createdAt.toISOString(),
     likes: data.likes ?? 0,
     dislikes: data.dislikes ?? 0,
+    cover: coverFromData(data.cover),
   };
 }
 

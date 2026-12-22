@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { Voting } from "@/components/voting";
 import { PostContent } from "@/components/post-content";
 import { ShareButton } from "@/components/share-button";
@@ -80,6 +81,20 @@ export default async function PostPage({ params }: PostPageProps) {
             className="mt-2"
           />
         </header>
+
+        {post.cover && (
+          <figure className="-mt-4 mb-16 md:mb-20">
+            <Image
+              src={post.cover.url}
+              alt={post.cover.alt}
+              width={post.cover.width}
+              height={post.cover.height}
+              sizes="(min-width: 768px) 680px, 100vw"
+              preload
+              className="w-full rounded border"
+            />
+          </figure>
+        )}
 
         <PostContent content={post.content} />
 

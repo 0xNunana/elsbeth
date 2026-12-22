@@ -121,6 +121,41 @@ describe("posts", () => {
   });
 });
 
+describe("cover images", () => {
+  const cover = {
+    url: "https://abc123store.public.blob.vercel-storage.com/covers/cover-XyZ12.jpg",
+    pathname: "covers/cover-XyZ12.jpg",
+    alt: "A candle burning low on a windowsill",
+    width: 2000,
+    height: 1333,
+  };
+
+  it("admins can add, change and remove a cover", async () => {
+    await assertSucceeds(setDoc(doc(admin(), "posts/withcover"), { ...post, cover }));
+    await assertSucceeds(updateDoc(doc(admin(), "posts/withcover"), { cover: { ...cover, alt: "New alt" } }));
+    await assertSucceeds(updateDoc(doc(admin(), "posts/withcover"), { cover: null }));
+  });
+
+  it("covers must be this site's Blob uploads, with alt text", async () => {
+    const bad = [
+      { ...cover, url: "https://evil.example.com/covers/x.jpg" },
+      { ...cover, url: "https://abc.public.blob.vercel-storage.com/other/x.jpg" },
+      { ...cover, url: "https://abc.public.blob.vercel-storage.com/covers/x.svg" },
+      { ...cover, url: "javascript:alert(1)" },
+      { ...cover, alt: "" },
+      { ...cover, width: "2000" },
+      { ...cover, onerror: "x" },
+    ];
+    for (const c of bad) {
+      await assertFails(setDoc(doc(admin(), "posts/badcover"), { ...post, cover: c }));
+    }
+  });
+
+  it("readers can't touch a cover", async () => {
+    await assertFails(updateDoc(doc(voter(), "posts/p1"), { cover }));
+  });
+});
+
 describe("voting", () => {
   it("a signed-in visitor can like, switch, and take back a vote", async () => {
     const db = voter();

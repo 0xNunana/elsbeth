@@ -107,7 +107,7 @@ export default function PrivacyPage() {
           <ul>
             <li>
               <a href="https://vercel.com/legal/privacy-policy">Vercel</a>{" "}
-              hosts the website.
+              hosts the website and its images.
             </li>
             <li>
               <a href="https://firebase.google.com/support/privacy">

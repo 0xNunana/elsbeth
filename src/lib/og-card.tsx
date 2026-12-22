@@ -1,10 +1,28 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { siteName } from "@/lib/site";
+
+// The rose version of the mark: burgundy would vanish on these dark cards.
+const markSrc = readFile(join(process.cwd(), "public/brand/logo-mark-dark.svg"))
+  .then((svg) => `data:image/svg+xml;base64,${svg.toString("base64")}`)
+  .catch(() => null);
+
+const brandRow = (src: string | null, fontSize: number, markHeight: number) => (
+  <div style={{ display: "flex", alignItems: "center", gap: 16, fontSize, color: "#E3B25B" }}>
+    {src && (
+      // eslint-disable-next-line @next/next/no-img-element -- rendered to PNG by ImageResponse
+      <img src={src} alt="" height={markHeight} width={Math.round(markHeight * 0.648)} />
+    )}
+    {siteName}
+  </div>
+);
 
 export const ogSize = { width: 1200, height: 630 };
 
 // Shared look for social share images: site name, a label and a big title.
-export function ogCard({ label, title }: { label: string; title: string }) {
+export async function ogCard({ label, title }: { label: string; title: string }) {
+  const mark = await markSrc;
   return new ImageResponse(
     (
       <div
@@ -20,9 +38,7 @@ export function ogCard({ label, title }: { label: string; title: string }) {
           fontFamily: "serif",
         }}
       >
-        <div style={{ display: "flex", fontSize: 34, color: "#E3B25B" }}>
-          {siteName}
-        </div>
+        {brandRow(mark, 34, 72)}
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
           <div
             style={{
